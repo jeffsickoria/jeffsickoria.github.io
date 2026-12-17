@@ -11,7 +11,7 @@ const layers=[
  ['community','Permits and community','factor','Land, permits and community factor. Reported news is not a representative opinion survey.'],
  ['connectivity','Network connectivity','factor','High-capacity connectivity factor. Residential broadband does not prove data-center network service.'],
  ['evidence_coverage','Scoring evidence coverage','coverage','Share of the planned scoring weight with accepted comparable inputs. Assumptions never count as accepted evidence.'],
- ['requirements','Must-have checks','requirements','Required power, date, water and other constraints need separate checks. Automatic checking is not implemented yet.'],
+ ['requirements','Must-have checks','requirements','Power, water, tariff and local-restriction checks for the facility set on Compare locations. While any is unverified the county shows Needs verification. Not a score.'],
  ['pilot_coverage','Data availability','availability','Enabled counties have pilot data. Other counties show geographic boundaries only. Enabled does not mean suitable.'],
  ['labor_force','Labor force · context','context','Resident labor force in the released pilot month. This is not available specialist staff or jobs created by a center.'],
  ['unemployment_rate_pct','Unemployment · context','context','Unemployment rate in the released pilot month. This is local context, not a suitability score.']
@@ -21,11 +21,11 @@ function value(id,fips,enabled,properties={},snapshot={}){
  if(!enabled)return {status:'disabled',value:null,label:'Not enabled'};
  const row=snapshot.result?.rows.find(r=>r.id===fips),assumed=snapshot.mode==='assumptions';
  if(layer.kind==='availability')return {status:'known',value:100,label:'Pilot data enabled'};
- if(layer.kind==='requirements')return {status:'pending',value:null,label:'Must-haves not checked'};
+ if(layer.kind==='requirements'){const r=(root.WattsRequirementStatus||{})[fips];return {status:'pending',value:null,label:r?'Must-haves at '+r.design_mw+' MW: '+r.label:'Must-haves: Needs verification (provisional; set a facility on Compare locations)'};}
  if(layer.kind==='coverage'){const v=snapshot.mode==='evidence'&&row?row.coverage:0;return {status:'known',value:v,label:v.toFixed(1)+'% accepted comparable scoring evidence'};}
  if(layer.kind==='context'){const v=properties[id];return v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?{status:'known',value:Number(v),label:Number(v).toLocaleString('en-US')+(id==='unemployment_rate_pct'?'%':'')+' · '+(properties.workforce_period||'period not recorded')}:{status:'pending',value:null,label:'Context data pending'};}
  const v=layer.kind==='score'?row?.score:row?.parts?.find(p=>p.id===id)?.score;
- return Number.isFinite(v)?{status:assumed?'assumed':'known',value:v,label:(assumed?'What-if ':'')+v.toFixed(2)+'/100'}:{status:'pending',value:null,label:(row?'Score pending':'Not in current comparison; score pending')};
+ return Number.isFinite(v)?{status:assumed?'assumed':'known',value:v,label:(assumed?'What-if ':'')+v.toFixed(0)+'/100'}:{status:'pending',value:null,label:(row?'Score pending':'Not in current comparison; score pending')};
 }
 function color(state,id){
  if(state.status==='disabled')return '#d8e0e2';

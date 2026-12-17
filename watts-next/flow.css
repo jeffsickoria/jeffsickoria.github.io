@@ -11,3 +11,33 @@ main{max-width:1600px}.product-nav{grid-template-columns:repeat(4,max-content);g
 
 #county_map[data-metric="pilot_coverage"] .county-gradient{background:linear-gradient(90deg,#d8e0e2,#26a487)}
 .layer-description{background:#eef4f1;border:1px solid #d8e5df;padding:11px 13px;border-radius:7px;margin:0 0 12px;font-size:12px}.layer-description strong,.layer-description span,.layer-description small{display:block}.layer-description span{margin:4px 0;color:#4c666f;line-height:1.5}.layer-description small{font-size:10px;font-weight:600;color:#466858}.county-legend{flex-wrap:wrap;gap:7px 10px}.county-gradient{background:linear-gradient(90deg,#e1f0ef,#0d685c);width:85px}.pending-key{display:inline-block;width:15px;height:12px;border:1px solid #a59361;background:repeating-linear-gradient(135deg,#f4efe1 0 3px,#a59361 3px 4px)}.disabled-key{display:inline-block;width:15px;height:12px;background:#d8e0e2}.selected-layer-value{font-weight:650;color:#245b50;font-size:14px;margin:12px 0}.context-strip{align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}.context-strip .inline-label{display:flex;gap:8px;align-items:center;max-width:none;font-weight:500}.context-strip .inline-label select{width:190px;padding:6px 8px;margin:0}.regional-shapes{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}.regional-shapes h3{margin-top:24px}.location-inspector .two-col{grid-template-columns:1fr 1fr}.location-inspector .two-col details{margin-top:12px}.location-inspector .two-col ul{padding-left:18px}.map-stage{min-height:260px}#county_map[data-metric="requirements"] .county-gradient{background:repeating-linear-gradient(135deg,#f4efe1 0 3px,#a59361 3px 4px)}@media(max-width:700px){.context-strip .inline-label{width:100%;justify-content:space-between}.context-strip .inline-label select{width:210px}.location-inspector .two-col{grid-template-columns:1fr}.county-legend{font-size:10px}.layer-description{font-size:11px}}
+/* Must-have, cost/water and hazard panels */
+td.outcome{font-weight:600}
+td.outcome.meets{color:#1d6b3a}
+td.outcome.fails{color:#a3302a}
+td.outcome.unknown,td.outcome.needs_verification{color:#7a5a12}
+.cost-water-form fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;border:1px solid #d5dde1;border-radius:8px;padding:12px}
+.cost-water-form label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.cost-water-form input,.cost-water-form select,.cell-input{font:inherit;padding:6px 8px;border:1px solid #9fb0b8;border-radius:6px;max-width:100%}
+.cell-input{width:9em}
+.tag.muted{background:#eef1f3;color:#4c5f67}
+#requirements-card th small,#cost-water-table th small{display:block;font-weight:400;color:#536b74;font-size:12px}
+#cost-water-error{color:#a3302a}
+#requirement-policy{min-width:13em}
+/* Restriction pins (leads only, review pending #69) */
+.restriction-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0;font-size:12px;color:#374151}
+.restriction-legend strong{color:#111827}
+.restriction-key{display:inline-flex;align-items:center;gap:5px}
+.restriction-note{flex-basis:100%;color:#4b5563}
+.restriction-pin{cursor:pointer}
+.restriction-pin:focus{outline:none}
+.restriction-pin:focus-visible circle:first-of-type{stroke:#1d4ed8;stroke-width:2}
+.restriction-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.restriction-chips span{font-size:12px;font-weight:600;background:#fde7d3;color:#7c2d12;border-radius:999px;padding:3px 9px}
+.restriction-summary{margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px}
+.restriction-summary h4{margin:0 0 6px}
+.restriction-summary ul{margin:4px 0 8px;padding-left:18px}
+.link-button{background:none;border:0;padding:0;color:#1d4ed8;text-decoration:underline;cursor:pointer;font:inherit}
+.restriction-panel:empty{display:none}
+.restriction-panel{margin-top:10px}
+.restriction-detail h3{margin:2px 0}

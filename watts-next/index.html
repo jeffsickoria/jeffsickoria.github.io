@@ -1,50 +1,412 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Compare the same proposed data center across Loudoun, Middlesex and Santa Clara. Understand the scores, test assumptions, and inspect the evidence."><title>Watt’s Next · Data center siting</title><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="flow.css"></head>
-<body><a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="#map"><span class="brand-mark">W↗</span><span>Watt’s Next<small>NYU STERN · MSBAi CAPSTONE</small></span></a><span class="tag" id="coverage-badge">Pilot data · 3 counties</span><nav class="support-nav" aria-label="Supporting information"><a href="../#watts" target="_top">All projects</a><a href="#methods" data-page="methods">How scoring works</a><a href="#evidence" data-page="evidence">Data &amp; sources</a><a href="#isne" data-page="isne">Research</a></nav></header>
-<nav class="step-nav product-nav" aria-label="Siting workspace"><a href="#map" data-page="map">Explore map</a><a href="#compare" data-page="compare">Compare locations</a><a href="#test" data-page="test">Test scenarios</a><a href="#brief" data-page="brief">Decision brief</a></nav>
-<div class="context-strip"><label class="inline-label" for="score-mode">Show results using<select id="score-mode"><option value="evidence">Available evidence</option><option value="assumptions">My what-if assumptions</option></select></label><span id="active-project">Loading project settings…</span><a href="#map">Edit settings</a></div>
-<main id="main" tabindex="-1"><div id="loading" role="status">Loading the research release…</div><div id="error" role="alert" hidden></div><p id="context-warning" role="status" hidden></p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watt's Next · County screening</title>
+<meta name="claude:search" content="A map-first county screening dashboard for US data center siting. Pan and zoom a county map with restriction, data center and study-set overlays, click any county for its power, water, restriction and land facts, and compare up to four counties. Dark control-room heat map style.">
+<style>
+/* VOICE  work tool for an early-stage data center developer screening counties; plain and exact
+   IDEA   a control-room heat map: one big county map, a county panel beside it, the ranked list and compare cards under it
+   PICTURE the national county map, coloured by score, with restriction patterns, data center pins and the study-set outline on top
+   COLOUR deep slate ground, teal score ramp, amber for restrictions, pink for data centers, blue ramp for raw facts
+   TYPE   system UI sans; four sizes
+   LAYOUT header with lens, facility size and folded weights; map + panel; list + compare; method in a side drawer (Jeff, Dec 8, 2026) */
+:root{--bg:#081217;--panel:#0f1d24;--panel2:#132630;--line:#1f3743;--ink:#e6f1f4;--mute:#8aa3ad;--dim:#6d8692;--accent:#5eead4;--amber:#ffa94d;--pin:#ff6b9a;--grey:#22313a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:#0a171d;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.brand i{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#0e7490);font-style:normal;box-shadow:0 0 18px #14b8a680}
+.brand small{display:block;font-weight:500;color:var(--mute);font-size:11px;letter-spacing:1px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{background:none;border:0;padding:6px 13px;border-radius:7px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:#14b8a6;color:#04201c;font-weight:600}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;color:var(--mute);font-size:12.5px}
+.chip select{background:transparent;border:0;color:var(--ink);font-weight:700}
+.chip select option{background:#0f1d24}
+.wline{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;color:var(--mute);flex-wrap:wrap}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:#14b8a6;color:#04201c;border-color:#14b8a6;font-weight:600}
+.btn[disabled]{opacity:.5;cursor:default}
+.note{font-size:12px;color:var(--dim);padding:7px 22px;border-bottom:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:14px 22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;position:relative;overflow:hidden}
+.kpi:after{content:"";position:absolute;right:-30px;bottom:-60px;width:120px;height:120px;border-radius:50%;background:radial-gradient(var(--glow,#14b8a6) 0,transparent 70%);opacity:.18}
+.kpi b{display:block;font-size:26px;font-weight:700}
+.kpi span{color:var(--mute);font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;padding:0 22px 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.mapcard{position:relative;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.toolbar .lbl{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.tog{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 11px;font-size:12.5px}
+.tog[aria-pressed=false]{opacity:.45}
+.tog i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#mapwrap{position:relative;height:540px;background:radial-gradient(ellipse at 50% 40%,#0f222b 0,#081217 75%)}
+svg#map{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+svg#map.drag{cursor:grabbing}
+#map path.c{stroke:#081217;stroke-width:.35;vector-effect:non-scaling-stroke;transition:fill .6s ease}
+#map path.c:hover{stroke:#fff;stroke-width:1.2}
+#map path.sel{stroke:#fff!important;stroke-width:2.2!important}
+#map .study{fill:none;stroke:#5eead4;stroke-width:.9;vector-effect:non-scaling-stroke;opacity:.75;pointer-events:none}
+#map .rst,#map .pin,#map .town{pointer-events:none}
+#map .rst{vector-effect:non-scaling-stroke}
+#map .pin circle{fill:var(--pin);stroke:#2b0a16;stroke-width:.3;opacity:.9}
+#map .ours rect{pointer-events:none;stroke-width:1;vector-effect:non-scaling-stroke}#map .ours .op{stroke:#38bdf8}#map .ours .build{stroke:#facc15}#map .ours .plan{stroke:#c084fc}#map .ours .op.cf{fill:#38bdf8}#map .ours .build.cf{fill:#facc15}#map .ours .plan.cf{fill:#c084fc}#map .ours rect:not(.cf){fill:#081217aa}
+#map .pulse{fill:none;stroke:var(--pin);stroke-width:1;vector-effect:non-scaling-stroke;animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(4);opacity:0}}
+@media (prefers-reduced-motion:reduce){#map .pulse{animation:none}#map path.c{transition:none}}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#0f1d24e6;font-size:18px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.legend .ramp{display:inline-block;width:110px;height:9px;border-radius:5px;vertical-align:middle}
+.sw{display:inline-block;width:14px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+#tip{position:absolute;pointer-events:none;background:#0b171ded;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;display:none;max-width:270px;z-index:5}
+.panel{padding:16px;max-height:638px;overflow:auto}
+.panel h2{margin:0;font-size:20px}
+.sub{color:var(--mute);font-size:12.5px;margin:2px 0 10px}
+.badge{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--mute);margin:0 4px 4px 0}
+.badge.study{color:#5eead4;border-color:#5eead455}
+.badge.ban{color:#081217;background:var(--amber);border-color:var(--amber);font-weight:600}
+.badge.adopt{color:var(--amber);border-color:#ffa94d66}
+.badge.prop{color:#ffd8a8;border-color:#ffd8a855}
+.reg{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.hero{display:flex;gap:16px;align-items:center;margin:8px 0 12px}
+.ring{position:relative;width:104px;height:104px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:700}
+.ring circle.arc{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.rank b{font-size:21px}
+.rank div{color:var(--mute);font-size:12.5px}
+.limit{background:#ffa94d14;border:1px solid #ffa94d40;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-bottom:12px}
+.bars .row{display:grid;grid-template-columns:150px minmax(0,1fr) 34px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.bars .track{height:9px;background:#1b2f39;border-radius:5px;overflow:hidden}
+.bars .fill{height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#0e7490,#5eead4);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.na,.nf{color:var(--dim);font-style:italic}
+.sec{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.sec h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mute)}
+dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 10px;margin:0;font-size:12.5px}
+dt{color:var(--mute)}dd{margin:0}
+ul.src{margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--mute)}
+ul.src li{margin:3px 0}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:0 22px 22px}
+.lower h2{font-size:15px;margin:0}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lhead input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:7px 10px;width:190px;font-size:14px}
+#list{max-height:380px;overflow:auto}
+.li{display:grid;grid-template-columns:70px minmax(0,1fr) 110px 24px;gap:8px;align-items:center;padding:7px 14px;border:0;border-bottom:1px solid #16303a;background:none;width:100%;text-align:left;font-size:13px}
+.li:hover,.li.on{background:#14303b}
+.li .r{color:var(--mute);font-size:12px}
+.li .sb{height:7px;background:#1b2f39;border-radius:4px;position:relative}
+.li .sb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#0e7490,#5eead4)}
+.li .fl{color:var(--amber);text-align:center}
+#cmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px}
+.cc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;position:relative}
+.cc h4{margin:0 18px 2px 0;font-size:13.5px}
+.cc .big{font-size:26px;font-weight:700;color:var(--accent)}
+.cc .x{position:absolute;right:6px;top:4px;background:none;border:0;color:var(--mute);font-size:16px}
+.cc .mb{display:grid;grid-template-columns:78px minmax(0,1fr);gap:5px;align-items:center;margin:3px 0;color:var(--mute)}
+.cc .mb .track{height:6px;background:#1b2f39;border-radius:3px;overflow:hidden}
+.cc .mb .fill{height:100%;background:#5eead4;border-radius:3px}
+.cc.empty{display:grid;place-items:center;color:var(--dim);border-style:dashed;min-height:180px;text-align:center}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);background:#0d1a20;border-left:1px solid var(--line);transform:translateX(100%);transition:transform .35s ease;z-index:40;padding:18px;overflow:auto;box-shadow:-20px 0 40px #0008}
+.drawer.open{transform:none}
+.drawer h2{margin:0 0 4px;font-size:17px}
+.drawer h3{font-size:13px;margin:16px 0 6px}
+.drawer li{margin:4px 0;font-size:13px}
+.drawer table{border-collapse:collapse;font-size:12px;width:100%}
+.drawer td,.drawer th{border-bottom:1px solid var(--line);padding:4px;text-align:left;vertical-align:top}
+.wrow{margin:12px 0}
+.wrow .t{display:flex;justify-content:space-between;font-size:13px}
+.wrow input{width:100%;accent-color:#14b8a6}
+.foot{color:var(--dim);font-size:12px;padding:0 22px 26px}
+@media (max-width:1100px){main,.lower{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#cmp{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{max-height:none}}
+@media (max-width:600px){#mapwrap{height:360px}header{padding:10px 12px}main,.lower,.kpis{padding-left:12px;padding-right:12px}.wline{margin-left:0}.bars .row{grid-template-columns:110px minmax(0,1fr) 30px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><i>W↗</i><div>Watt's Next<small>COUNTY SCREENING</small></div></div>
+ <div class="seg" id="lens" role="group" aria-label="Lens"><button data-l="S">Suitability</button><button data-l="I">Impact</button><button data-l="O">Overall</button></div>
+ <label class="chip">Facility <select id="mw" aria-label="Facility size, whole building"><option value="100">100 MW (reference)</option><option value="250">250 MW</option><option value="500">500 MW</option><option value="650">650 MW (sensitivity case)</option><option value="1000">1,000 MW</option></select></label>
+ <div class="wline"><span id="wsum"></span><button class="btn" id="wedit">Edit weights</button><button class="btn" id="medit">How scoring works</button></div>
+</header>
+<div class="note" id="scopeNote">A screening aid, not permission to build and not a site recommendation. Every site still needs its own power, water and permit checks. Blank means not found yet, never zero.</div>
+<section class="kpis" id="kpis" aria-label="Key figures"></section>
+<main>
+ <div class="card mapcard">
+  <div class="toolbar">
+   <span class="lbl">Color by</span>
+   <div class="seg" id="fill" role="group" aria-label="Map fill"><button data-f="score" aria-pressed="true">Score</button><button data-f="bws" aria-pressed="false">Water stress</button><button data-f="nri" aria-pressed="false">Hazard</button><button data-f="co2" aria-pressed="false">Grid carbon</button></div>
+   <span class="lbl">Overlays</span>
+   <button class="tog" data-o="rst" aria-pressed="true"><i style="background:var(--amber)"></i>Restrictions</button>
+   <button class="tog" data-o="dc" aria-pressed="true"><i style="background:var(--pin);border-radius:50%"></i>Data centers</button>
+   <button class="tog" data-o="ours" aria-pressed="true"><i style="background:#38bdf8"></i>Sites we found</button>
+   <button class="tog" data-o="study" aria-pressed="true"><i style="border:1.5px solid var(--accent)"></i>Study set</button>
+  </div>
+  <div id="mapwrap">
+   <svg id="map" viewBox="0 0 960 520" role="img" aria-label="US county map. Use the county list or search to pick a county with the keyboard.">
+    <defs>
+     <pattern id="hAdopt" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#ffa94d22"/><line x1="0" y1="0" x2="0" y2="5" stroke="#ffa94d" stroke-width="1.6"/></pattern>
+     <pattern id="hLead" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#ffa94d" stroke-width=".8" stroke-opacity=".6"/></pattern>
+     <pattern id="hProp" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#ffd8a8"/></pattern>
+    </defs>
+    <g id="vp"><g id="counties"></g><g id="rst"></g><g id="study"></g><g id="pins"></g><g id="ours"></g><g id="selg"></g></g>
+   </svg>
+   <div id="loading">Loading county data…</div>
+   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" style="font-size:13px">⤢</button></div>
+   <div id="tip"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+ </div>
+ <aside class="card panel" id="panel" aria-live="polite"></aside>
+</main>
+<section class="lower">
+ <div class="card">
+  <div class="lhead"><h2 id="listTitle">Ranked counties</h2><div class="seg" id="scopeSeg" role="group" aria-label="Counties in the list"><button data-s="study">Study set</button><button data-s="all">All counties</button></div><input id="q" placeholder="Find any county…" aria-label="Find a county"></div>
+  <div id="list"></div>
+ </div>
+ <div class="card">
+  <div class="lhead"><h2>Compare (up to 4)</h2><button class="btn" id="cmpClear">Clear</button></div>
+  <div id="cmp"></div>
+ </div>
+</section>
+<p class="foot">Sources: county indicators from the team's screening inputs (EIA, NERC, WRI Aqueduct, FEMA NRI, PAD-US, NLCD, HIFLD, PeeringDB, eGRID, DOE LEAD); restrictions from the team's restriction tracker; water and power rules from the team's checked source log; data centers from the PNNL IM3 atlas (© OpenStreetMap contributors, ODbL 1.0, doi:10.57931/17054299), floor area only, no megawatts, misses many sites; sites we found from our own searches of official and company pages, cross-checked against Epoch AI Frontier Data Centers (CC BY), the FracTracker Alliance Open U.S. Data Centers Tracker (used with credit, non-commercial) and DCMap. Built by <code>team-site/screening/build_screening_data.py</code>. Scores are a screening aid, not findings; do not cite them. <span id="oldLink"></span> Spotted an error about your town or county? Team members can <a href="https://github.com/jeffsickoria/watts-next/issues/new?title=Dashboard%20error%3A%20" target="_blank" rel="noopener">open an issue</a> (a public contact will be set before public release).</p>
 
-<section class="page" id="map" aria-labelledby="map-title"><div class="page-heading map-heading"><div><p class="eyebrow">DATA CENTER SITING WORKSPACE</p><h1 id="map-title">Find the right place for your center.</h1><p class="subtitle">Explore locations, set your requirements, and compare the tradeoffs.</p></div><span class="scope-tag" id="enabled-county-label">Data enabled: Loudoun · Middlesex · Santa Clara</span></div><div class="siting-workspace"><div class="geography-workspace"><section id="county-map-panel" class="card map-card">
-      <div class="panel-head">
-        
-        <div class="map-tools">
-          <label>Map layer<select id="county_metric" aria-describedby="map-layer-description"></select></label>
-          <label>Find a county<input id="county_search" disabled list="county_options" placeholder="County or FIPS"><datalist id="county_options"></datalist></label>
-        </div>
-      </div>
-      <p id="county-search-message" class="fine" role="status"></p><div id="map-layer-description" class="layer-description" role="status"></div><div class="map-stage">
-        
-        <div class="map-navigation" aria-label="Map navigation controls">
-          <button id="map_zoom_in" type="button" aria-label="Zoom map in" title="Zoom in">+</button>
-          <button id="map_zoom_out" type="button" aria-label="Zoom map out" title="Zoom out">−</button>
-          <button id="map_zoom_reset" type="button" aria-label="Reset map view" title="Reset map view">Reset</button>
-          <output id="map_zoom_value" aria-live="polite">100%</output>
-        </div>
-        <div id="county_map" aria-label="United States county map"></div>
-      </div>
-      <p class="map-connection-note">Solid colors show available values; stripes mean pending or unchecked; gray counties are outside the enabled pilot. Use the buttons or Ctrl / Command + scroll to zoom.</p>
-      <p id="county_map_status" class="map-foot" role="status">Loading the county layer…</p>
-    </section><article class="card location-inspector"><div class="card-heading"><div><p class="eyebrow">SELECTED LOCATION</p><h2 id="selected-location-title">Choose a county</h2></div><span id="county-access-status" class="tag">Loading</span></div><div id="selected-layer-value" class="selected-layer-value" role="status"></div><div id="selected-siting" role="status"></div><div class="action-row location-actions"><button id="toggle-selected-county" class="button secondary" disabled>Add to comparison</button><a href="#compare" class="button primary">View comparison</a></div><details><summary>County data and utility evidence</summary><div class="two-col"><div id="county_detail"></div><div id="county-research"></div></div></details></article></div><aside class="requirements-workspace"><form class="card controls" id="scenario-form"><h2>Center requirements</h2><label for="audience">I’m looking at this as</label><select id="audience"><option value="company">A company choosing a location</option><option value="official">A local official reviewing a proposal</option></select><p id="audience-help" class="muted"></p><label for="load">Planned size <output id="load-value">500 MW</output></label><input id="load" type="range" min="100" max="1000" step="50" value="500"><div class="presets" aria-label="Load presets"><button type="button" data-load="250">250</button><button type="button" data-load="500">500</button><button type="button" data-load="650">650</button><button type="button" data-load="1000">1,000 MW</button></div><label for="basis">What does that size include?</label><select id="basis"><option value="IT">Computers only (IT power)</option><option value="facility">Whole building (total facility power)</option></select><p class="fine">A megawatt (MW) measures power. Cooling and other building needs are added when you choose computers only.</p>
-<details class="advanced"><summary>Operating and cooling assumptions</summary><label for="utilization">Average use of the planned capacity <output id="util-value">85%</output></label><input id="utilization" type="range" min="0.5" max="1" step="0.05" value="0.85"><label for="pue">Building energy multiplier (PUE) <output id="pue-value">1.20</output></label><input id="pue" type="range" min="1" max="2" step="0.05" value="1.2"><p id="pue-note" class="fine">A multiplier of 1.20 adds 20% for cooling and other building needs.</p><label for="profile">When does the center run?</label><select id="profile"><option value="constant">Same load all day</option><option value="day-night">Less load overnight (60% of daytime)</option></select><p class="fine">Daytime is 8 a.m.–8 p.m. in each region. The overnight option does less total work; it is not a comparison of equal output.</p><button type="button" class="text-link" id="reset-scenario">Reset power settings</button></details>
-<details class="advanced"><summary>Record must-haves and assessment notes</summary><label for="required-date">Required opening date</label><input type="date" id="required-date"><label for="required-budget">Budget limit</label><input id="required-budget" maxlength="150" placeholder="Amount and what it includes"><label for="score-scenario">Other must-haves and reasons for your assumptions</label><textarea id="score-scenario" rows="3" maxlength="5000" placeholder="For example: water limit, reliable power, network needs, or conditions for local approval."></textarea><p class="fine">These notes are recorded for review. The app does not yet check whether counties meet them or exclude a county automatically.</p></details><a class="button primary next-button" href="#compare">Compare selected locations →</a></form></aside></div><section class="card comparison-tray" aria-labelledby="selection-title"><div class="card-heading"><div><h2 id="selection-title">Locations in your comparison</h2><p class="muted" id="selection-count"></p></div><a href="#compare" class="button primary">Compare locations →</a></div><div id="map-shortlist" class="shortlist-grid"></div><p id="selection-message" class="fine" role="status"></p></section></section><section class="page" id="compare" data-map-scoring="true" hidden aria-labelledby="compare-title"><div class="page-heading"><div><p class="eyebrow">LOCATION COMPARISON</p><h1 id="compare-title">Compare your locations.</h1><p class="subtitle" id="persona-question"></p></div></div>
-<div class="notice" role="status"><div><strong id="score-summary">Loading the comparison…</strong><p id="score-notice"></p></div></div><p id="score-error" role="status" aria-live="polite"></p>
-<div id="county-results" class="result-grid"></div><p id="ranking-margin" class="ranking-margin" role="status"></p>
-<article class="card"><div class="card-heading"><h2>What makes the difference?</h2><a href="#methods" class="text-link">How scores are calculated →</a></div><div id="effective-factor-table" class="table-scroll" tabindex="0" role="region" aria-label="Scrollable effective factor table table"></div><p class="fine">Higher scores are more favorable. Missing information stays unknown; it never counts as a good result.</p></article>
-<article class="card best-match"><div><h2>Find the highest-scoring county</h2><p>Compare all three at the same size and priorities. This does not check your must-haves.</p></div><button id="score-optimize" type="button" class="button secondary">Find best match</button><p id="score-best-match" role="status">Use alongside the comparison. A higher score does not confirm the center can be built.</p></article>
-<details class="card"><summary>Detailed scores, coverage and missing-data bounds</summary><div id="pilot-score-chart"></div><div id="pilot-ranked" class="table-scroll" tabindex="0" role="region" aria-label="Scrollable pilot ranked table"></div><details><summary>Show each factor’s contribution to the total</summary><div id="score-contributions" class="table-scroll" tabindex="0" role="region" aria-label="Scrollable score contributions table"></div></details><p class="fine">Bounds show the lowest and highest possible total if unknown factors range from 0 to 100. They are not probabilities or confidence intervals.</p></details>
-<details class="card"><summary>Available county facts and utility relationships</summary><div id="county-facts"></div><div id="pilot-context" class="table-scroll"></div><p class="fine">Worker counts do not establish the availability of specialist staff. Utility names do not establish service or available power at a particular parcel.</p><a href="#map" class="text-link">Explore the map and county details →</a></details><div class="page-actions"><a href="#map" class="text-link">← Edit the center</a><a href="#test" class="button primary">Test changes →</a></div></section>
-<section class="page" id="test" hidden aria-labelledby="test-title"><div class="page-heading"><div><p class="eyebrow">SCENARIOS &amp; TRADEOFFS</p><h1 id="test-title">What could change the result?</h1><p class="subtitle">Adjust what matters most, inspect assumptions, or explore the effect on regional electricity demand.</p></div><a href="#map" class="button secondary">Change center settings</a></div>
-<article class="card"><div class="card-heading"><div><h2>What matters most?</h2><p>Try a different set of priorities without changing the center’s size.</p></div><label class="inline-label" for="weight-preset">Priorities<select id="weight-preset"><option>Balanced</option><option>Power first</option><option>Water constrained</option><option>Cost first</option><option>Equal weights</option></select></label></div><p id="test-result" role="status"></p><details><summary>Set your own priorities</summary><p class="fine">These are preference weights, not measured facts. We scale your entries to total 100%.</p><div id="score-weights" class="score-weight-grid"></div></details><a href="#compare" class="text-link">See the updated comparison →</a></article>
-<details class="card"><summary>Does the winner change with different priorities?</summary><p id="score-stability"></p><div id="pilot-sensitivity" class="table-scroll"></div><p class="fine">This checks priorities, not changing demand over time or the reliability of the underlying data.</p></details>
-<details class="card" id="assumption-editor"><summary>Edit your what-if factor scores</summary><p>Enter your own 0–100 assessments for all seven factors and all selected counties. No example scores are supplied.</p><button type="button" id="enable-assumptions" class="button secondary">Use my what-if assumptions</button><p class="fine">These stay separate from evidence-backed results. Use the same meaning and period for every county.</p><div id="factor-inputs" class="table-scroll"></div></details>
-<details class="card"><summary>How should scores respond when the center changes?</summary><p id="score-active-scenario"></p><p id="score-reference"></p><button id="score-rebase" type="button" class="button secondary">Use current settings as the reference</button><p class="fine">Advanced what-if input: specify how many points a factor gains or loses for each additional 100 MW of peak power and 100 GWh of annual electricity. Blank means unknown. These are assumptions, not measured relationships.</p><div id="response-inputs" class="table-scroll"></div><p class="fine">The existing formula adds these adjustments to the reference score and limits the result to 0–100. The annual scoring convention uses 8,760 hours and an 80% average for day/night. Avoid counting the same effect twice. Missing responses leave changed-scenario scores pending.</p></details>
-<details class="card"><summary>Explore electricity demand in the three grid regions</summary><p>These are regional observations, not county power availability. Changing settings adds the center to historical demand; it does not run a dispatch optimizer.</p><div id="scenario-kpis" class="kpis compact"></div><label class="inline-label" for="chart-region">Grid region<select id="chart-region"></select></label><div id="scenario-chart"></div><div class="legend"><span><i style="background:#bdc8cf"></i>Historical demand</span><span><i style="background:#11766e"></i>Historical demand + center</span></div><div id="scenario-table" class="table-scroll" tabindex="0" role="region" aria-label="Scrollable scenario table table"></div><details class="regional-shapes"><summary>Compare regional demand shapes and typical hours</summary><h3>How often does each demand level occur?</h3><div id="regional-overview-chart"></div><div class="legend"><span>Teal: New England</span><span>Blue: PJM</span><span>Brown: California ISO</span></div><h3>Average demand by local hour</h3><div id="hourly-demand-chart"></div><p class="fine">Hourly means from the same frozen 2025 regional records. These are regional observations, not county power availability or an outage-risk estimate. Typical-hour averages do not describe extreme-event duration or year-to-year uncertainty.</p></details><p class="fine">The highest 1% of historical hours (p99) is a reference point, not a grid capacity limit.</p><button class="button secondary" id="download-scenario">Download regional comparison</button></details><article class="card"><h2>What about changes throughout the year?</h2><p>The restored charts show demand levels and typical local hours. Seasonal variation, extreme events, future-year changes and their effect on siting scores still need the analysis tracked below.</p><a href="https://github.com/jeffsickoria/watts-next/issues/91" class="text-link" target="_blank" rel="noopener">Track the demand-variation work →</a></article><div class="page-actions"><a href="#compare" class="text-link">← Compare counties</a><a href="#brief" class="button primary">Get a summary →</a></div></section>
-<section class="page" id="brief" hidden aria-labelledby="brief-title"><div class="page-heading"><div><p class="eyebrow">DECISION BRIEF</p><h1 id="brief-title">Your comparison summary.</h1><p class="subtitle">Keep the requirements, results and unanswered questions together.</p></div><button id="download-brief" type="button" class="button primary">Download readable summary</button></div><article class="card" id="brief-preview"></article><div class="card"><h2>Save or share this work</h2><div class="action-row"><button id="score-export" class="button secondary">Download scoring inputs (JSON)</button><button id="download-full" class="button secondary">Download full comparison (JSON)</button><button id="share-context" class="button secondary">Get a share link</button></div><p class="fine">The link includes power settings. What-if scores and must-have notes stay in this browser; use the downloads to share those. Only enter project information suitable for sharing.</p><p id="share-message" role="status"></p><label id="share-label" hidden>Link to this comparison<input id="share-url" readonly></label><details><summary>Reload or clear scoring assumptions</summary><label>Reload scoring inputs<input id="score-import" type="file" accept=".json,application/json"></label><button id="score-clear" class="button secondary">Clear assumed scores and assessment notes</button><p class="fine">Scoring drafts are browser-local. Clear does not remove required date, budget or audience settings.</p></details></div></section>
-<section class="page" id="methods" hidden aria-labelledby="methods-title"><div class="page-heading"><div><p class="eyebrow">HOW TO READ THE RESULTS</p><h1 id="methods-title">How does a county get its score?</h1><p class="subtitle">Seven factors, one shared set of priorities, and a clear record of what is known.</p></div></div><article class="card"><h2>The basic idea</h2><ol class="method-steps"><li><strong>Use the same proposed center.</strong> Compare the same size and operating assumptions in all selected counties.</li><li><strong>Assess each factor on a 0–100 scale.</strong> Higher is more favorable. The rules for turning data into scores still need team review.</li><li><strong>Apply the priorities.</strong> A factor with a 25% weight contributes one quarter of its score to the total.</li><li><strong>Add the contributions.</strong> Rank the counties and show the gaps. A close second may still be preferred for reasons outside the model.</li></ol><p class="muted">Example of the arithmetic only: an 80/100 factor with a 25% weight contributes 20 points. This is not a county finding.</p></article><div class="two-col"><article class="card"><h2>What we compare</h2><ul class="factor-list"><li>Power supply and reliability</li><li>Water and cooling</li><li>Climate and natural hazards</li><li>Emissions and clean power</li><li>Cost and time to get power</li><li>Land, permits and community effects</li><li>Network connections</li></ul><a href="#test" class="text-link">Inspect or change the priorities →</a></article><article class="card"><h2>A score is not a permission to build</h2><p>Required power, opening date, water limits and other must-haves need separate checks. A good score cannot make up for a requirement that fails.</p><p>Those automatic checks are not connected yet. Recorded requirements and utility capacity remain unverified.</p><h3>What do the labels mean?</h3><p><strong>Available evidence:</strong> sources we have, with their review status shown. Overall scores are pending.</p><p><strong>What-if assumptions:</strong> scores entered by an analyst to explore a question. They are not accepted findings.</p></article></div><details class="card"><summary>Missing information, uncertainty and source changes</summary><p>All seven factors must be comparable across all selected counties before we show an overall score. Missing factors are not zero and their weights are not moved to other factors.</p><p>Testing different priorities tells us whether the ranking depends on preferences. It does not establish how certain the data is. Missing-data bounds are mathematical extremes, not confidence intervals.</p><p>Sources are frozen snapshots. Historical demand remains separate from forecasts and from promised power at a particular site. The website does not automatically refresh the data.</p><a href="https://github.com/jeffsickoria/watts-next/issues/84" target="_blank" rel="noopener">Scoring method task</a></details></section>
-<section class="page" id="isne" hidden aria-labelledby="isne-title"><div class="page-heading"><div><p class="eyebrow">ISO NEW ENGLAND · EXPLORATORY RESEARCH</p><h1 id="isne-title">Can moving work to another time help?</h1><p class="subtitle">A separate New England experiment using a fixed 100 MW facility. It does not change the three-county ranking.</p></div><span class="tag amber">Independent review pending</span></div><div class="notice"><span class="notice-icon">i</span><div><strong>A frozen experiment, not a live optimizer.</strong><p>100 MW assumed facility capacity, 60 MW annual mean. No storage. Prices and flexibility are illustrative. Changing filters selects existing runs; it does not rerun the scenario lab.</p></div></div>
-<div id="isne-kpis" class="kpis"></div><div class="two-col"><article class="card"><p class="eyebrow">SOURCE CHAIN</p><h2>Every hour has a history.</h2><ol class="chain"><li>EIA-930 hourly demand <span>2025 · native ISNE region</span></li><li>WN-11 normalized intervals <span>UTC starts · publisher flags retained</span></li><li>Replay-verified snapshot <span>No county allocation or extra time shift</span></li><li>Scheduling experiment <span>Same service bounds within each profile</span></li></ol><div id="isne-lineage" class="fine"></div></article><article class="card"><p class="eyebrow">FORECAST REALITY CHECK</p><h2>Keep the unfavorable result.</h2><div id="forecast-result"></div><p class="muted">Lower MAE is better. Matching a hindsight peak floor does not establish forecasting skill. This year was previously explored; it is not untouched validation.</p></article></div>
-<article class="card"><div class="card-heading"><div><p class="eyebrow">JUL 1–DEC 30, 2025 · LOCAL TIME</p><h2>Compare five scheduling strategies</h2></div><button id="download-isne" class="button secondary">Export selected run ↓</button></div><div class="filter-row"><label for="isne-case">Sensitivity case<select id="isne-case"></select></label><label for="isne-profile">Workload shape<select id="isne-profile"></select></label></div><p id="isne-case-note" class="muted"></p><div id="isne-table" class="table-scroll"></div><p class="fine">Same evaluation window and daily energy within a profile. Bills include full modeled demand charges for partial local months. Hindsight comparators use realized demand; the causal policy assumes an eight-week history and a 24-hour publication embargo. True as-of vintages remain unverified.</p></article>
-<article class="card"><h2>What the top-100 measure tells us</h2><p>It averages the facility’s added MW during the region’s 100 highest baseline-demand hours. Relief is the reduction from no intervention; a positive relief value means less added load at those hours. This differs from minimizing the single maximum combined peak.</p><p>All 32 retrospective policy schedules match a simple known-price daily scheduling rule within 0.000001 MW. Forecast information has not demonstrated additional scheduling value under these settings. The maximum-peak objective reaches the same mandatory-workload floor in every case; top-100 contributions can still differ. A maximum-peak optimizer does not optimize the top-100 mean.</p><p>Compare bills within the same shape and period. Rates and flexibility remain illustrative. Changing the campus sliders does not rerun these fixed 100 MW experiments.</p><div id="publisher-probe"></div></article><details class="card"><summary>Full-year shape experiment and limitations</summary><div id="pilot-table" class="table-scroll"></div><ul id="isne-limits" class="muted"></ul></details></section><section class="page" id="evidence" hidden aria-labelledby="evidence-title"><div class="page-heading"><div><p class="eyebrow">DATA LIBRARY</p><h1 id="evidence-title">What data are we using?</h1><p class="subtitle">See what each source is for, how we obtain and store it, and what still needs checking.</p></div><button class="button secondary" id="download-sources">Export source catalog ↓</button></div><div id="source-kpis" class="kpis"></div><article class="card"><div class="card-heading"><h2>What we actually use and how</h2><label class="inline-label" for="source-search">Filter sources<input id="source-search" type="search" placeholder="EIA, labor, FERC…"></label></div><p class="fine">Use status explains what feeds a screen or experiment. Review status explains its limitations. Files are frozen snapshots, not live API feeds; this website does not automatically refresh them. Unknown raw storage locations are stated explicitly.</p><div id="usage-table" class="table-scroll"></div><details><summary>What do candidate, conditional and accepted mean?</summary><p class="fine">Candidate: identified or acquired, with checks still needed. Conditional: checked for a limited stated use, with qualifications or acceptance outstanding. Accepted: a reviewer has accepted a specific scope. None of these labels alone establishes suitability or available site power.</p></details><details><summary>Source review register, coverage dates and fingerprints</summary><div id="source-table" class="table-scroll" tabindex="0" role="region" aria-label="Scrollable source table table"></div></details></article><details class="card"><summary>Planning forecasts and technical release details</summary><div class="two-col"><article class="card"><p class="eyebrow">NEW · FERC FORM 714</p><h2>Another definition of demand.</h2><p>FERC’s ISNE planning-area series and EIA’s BA series are correlated but differ. Their definition and time-window differences must be reviewed before combining them.</p><p class="fine">The filing’s forecast is planning-area demand, not connection headroom.</p><div id="ferc-chart"></div><div id="ferc-table" class="table-scroll"></div></article><article class="card"><p class="eyebrow">ACQUIRED PLANNING CONTEXT</p><h2>Bring the planning outlook into view.</h2><div id="planning-list"></div><p class="fine">Public document leads and acquired fingerprints. No consistent cross-region capacity metric or accepted forecast comparison is inferred.</p></article></div><article class="card"><h2>The next useful layers</h2><div class="roadmap"><div><span class="tag amber">Qualification needed</span><h3>Water and cooling</h3><p>USGS watershed context, local service evidence and representative weather stations. Preserve native geography.</p></div><div><span class="tag amber">Qualification needed</span><h3>Hazards and emissions</h3><p>FEMA event history and risk indices separately; EPA eGRID with a declared accounting method and vintage.</p></div><div><span class="tag">Access / mapping open</span><h3>Community and grid context</h3><p>ACS estimates with margins of error; reviewed county-to-utility/zone mappings; EIA subregion coverage.</p></div></div></article><details class="card"><summary>Release identity and interpretation boundaries</summary><div id="release-details"></div></details></details></section>
-</main><footer><span>Watt’s Next · Data center siting</span><span id="release-date"></span><a href="release-manifest.json">Release details</a></footer><script src="compressed-data.js"></script><script src="map-layers.js"></script><script src="research-context.js"></script><script src="scenario-math.js"></script><script src="county-map.js"></script><script src="dashboard.js"></script><script src="pilot-scoring.js"></script><script src="pilot-score-ui.js"></script><script src="flow.js"></script></body></html>
+<div class="drawer" id="wdrawer" aria-hidden="true" aria-label="Weights">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2>Weights</h2><button class="btn" data-close>Done</button></div>
+ <p class="sub">Balanced defaults (group decision M04). Preferences, not facts; the group re-evaluates them at the phase 2 gate. Move one to see how ranks change.</p>
+ <div id="wbox"></div>
+ <button class="btn" id="wreset">Reset to Balanced</button>
+</div>
+<div class="drawer" id="mdrawer" aria-hidden="true" aria-label="How scoring works">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2>How scoring works</h2><button class="btn" data-close>Done</button></div>
+ <ul>
+  <li><b>Suitability</b> estimates how well a county's public data fits a large data center's needs. <b>Impact</b> estimates what changes for the community after construction. <b>Overall</b> blends the two (default 50/50).</li>
+  <li>Measured values are ranked against every US county that has them (0 to 100, 100 = most favorable). Factor weights move; indicator shares inside a factor are fixed by the group.</li>
+  <li>An indicator is scored only if every county in view has it. Shares are rescaled once over what remains, the same for every county; a county is never reweighted to cover its own gap (#84). <span id="unscored"></span></li>
+  <li>Written findings (draft scales) are scored only when every county in view has one, so today they are notes.</li>
+  <li>Hard screens (decision M06): a county leaves the ranking only for a hand-checked, county-wide, in-force ban or moratorium. Town rules, unchecked entries and proposed rules stay on the map and in the panel but don't change the score.</li>
+  <li>Hazards: FEMA National Risk Index frequencies, averaged; a single hazard more frequent than in 99% of counties is flagged. Drought sits in the hazard average and isn't counted again under water.</li>
+  <li>Outage minutes count only where the utility reports the IEEE standard.</li>
+  <li>Flood zones and critical habitat are notes, not scored (loaded for the pilots only).</li>
+  <li>Some inputs are regional, not county figures: reserve margin (NERC region), grid carbon (eGRID subregion) and electricity price (main utility). They are marked "regional" in the county panel.</li>
+  <li>Facility size changes the facility numbers in the panel, not the score or rank.</li>
+ </ul>
+ <h3>Missing-data rule (D13: both shown)</h3>
+ <label style="font-size:13px"><input type="checkbox" id="rule60"> Apply the 60% rule: a factor counts only if indicators holding 60% of its shares, including its main one, have data, and a county is ranked only if passing factors hold half the lens weight.</label>
+ <h3>Weight presets</h3>
+ <table id="presetTbl"><thead><tr><th>Preset</th><th>Suitability</th><th>Impact</th><th>Blend</th></tr></thead><tbody></tbody></table>
+ <h3>Draft scales for written findings</h3>
+ <table><tbody id="scaleRows"></tbody></table>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const clean=s=>String(s??'').replace(/_?perplexity_?/gi,'').replace(/\s{2,}/g,' ');
+const NF='<span class="nf">not found yet</span>';
+const url=u=>/^https?:\/\//.test(u||'')?u:'';
+// Settings that wait on team decisions (Dec 13, 2026 agenda). Today: every county ranked plus a study-set rank (Lei, #162),
+// opening on Overall. If the group adopts "rank the 193 only" and "open on Suitability", change these two lines.
+const CONFIG={rankScope:'all',defaultLens:'O'};
+// Facility numbers: same formula and defaults as the team's facility calculator (team-site/facility-math.js; N01, M15).
+const PUE=1.2,UTIL=0.85;
+const G=[
+ {id:'grid',lens:'S',name:'Grid support',ind:[['rm',40],['tx',30],['saidi',20],['llp',10]]},
+ {id:'water',lens:'S',name:'Water and cooling',ind:[['bws',60],['reclaim',25],['terms',15]]},
+ {id:'climate',lens:'S',name:'Climate and hazards',ind:[['nri',70],['cool',30]]},
+ {id:'cost',lens:'S',name:'Cost and time to power',ind:[['price',45],['jobs',15],['tariff',20],['tax',20]]},
+ {id:'land',lens:'S',name:'Land and zoning',ind:[['off',30],['pen',10],['dev',15],['restr',15],['zoning',15]]},
+ {id:'conn',lens:'S',name:'Connectivity',ind:[['pdb',100]]},
+ {id:'emis',lens:'I',name:'Emissions and air',ind:[['co2',60],['nonatt',40]]},
+ {id:'wimp',lens:'I',name:'Water stress on community',ind:[['bwsI',100]]},
+ {id:'house',lens:'I',name:'Household effects',ind:[['burden',50],[null,25],[null,25]]},
+ {id:'econ',lens:'I',name:'Local economic benefits',ind:[[null,50],[null,30],[null,20]]}];
+const GS=G.filter(g=>g.lens==='S'),GI=G.filter(g=>g.lens==='I');
+const PRE={bal:{name:'Balanced',S:{grid:30,water:15,climate:15,cost:20,land:15,conn:5},I:{emis:45,wimp:45,house:10,econ:0},b:50},
+ op:{name:'Operator',S:{grid:35,water:10,climate:10,cost:30,land:10,conn:5},I:{emis:45,wimp:45,house:10,econ:0},b:75},
+ com:{name:'Community-first',S:{grid:25,water:20,climate:15,cost:10,land:25,conn:5},I:{emis:40,wimp:40,house:20,econ:0},b:25}};
+const BAL=PRE.bal;
+const DIR={rm:1,tx:1,saidi:-1,bws:-1,cdd:-1,wetb:-1,price:-1,jobs:1,off:-1,hab:-1,pen:-1,dev:1,pdb:1,co2:-1,nonatt:-1,burden:-1};
+// Decision P05 (Dec 12, 2026): reserve margin stays out of any score beyond the 193 phase 2 counties until the phase 2 gate, even once every county has it.
+const HELD_NATIONAL=['rm'];
+const MEAS=['rm','tx','saidi','bws','bwsI','nri','cool','price','jobs','off','hab','pen','dev','pdb','co2','nonatt','burden'];
+const QUESTIONS={company:[['Power','Which utility serves the parcel, does it have a published large-load process, and when could it serve the load?'],['Water','Ask the provider what supply is available for a facility this size.'],['Permits and zoning','Is a data center allowed by right, by special permit, or not at all, and is any moratorium in force?'],['Confirmation','Get written confirmation from each provider tied to the parcel, quantities, timing and conditions.']],
+ official:[['Power','Would serving the load need new lines or plants, and who would pay for them?'],['Household bills','How might the utility recover the cost of serving a large load from other customers?'],['Water','What would peak-day water use be, and how does it compare with supply in a dry year?'],['Conditions','What conditions for approval (noise, generators, water reuse, community benefits) are on the table?']]};
+let C=[],byF={},SC={scales:{},findings:{},screen_flags:{}},DC={pins:[],county_counts:{},total:0},OS={pins:[]},OSF={},EX={water:{},power:{}},P={};
+let W={S:{...BAL.S},I:{...BAL.I}},blend=BAL.b,lens=CONFIG.defaultLens,listScope=CONFIG.rankScope==='all'?'all':'study',fillBy='score',OV={rst:true,dc:true,ours:true,study:true},sel=null,cmp=[],MW=100,aud='company',OKS={},ranked=[];
+const lensName=()=>lens==='S'?'Suitability':lens==='I'?'Impact':'Overall';
+const r60=()=>$('rule60').checked;
+function pct(){const F={};Object.keys(DIR).forEach(k=>{const v=C.map(c=>c.v[k]).filter(x=>x!=null).sort((a,b)=>a-b),n=v.length;F[k]=x=>{if(x==null)return null;let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;v[m]<x?lo=m+1:hi=m}let up=lo;while(up<n&&v[up]===x)up++;const p=n>1?((lo+up-1)/2)/(n-1)*100:50;return DIR[k]>0?p:100-p}});
+ C.forEach(c=>{c.p={};Object.keys(DIR).forEach(k=>c.p[k]=F[k](c.v[k]));c.p.bwsI=c.p.bws;c.p.nri=c.v.nri??null;const cc=[c.p.cdd,c.p.wetb].filter(x=>x!==null);c.p.cool=cc.length?cc.reduce((a,b)=>a+b,0)/cc.length:null;c.d=SC.findings[c.f]||{}})}
+const SL={operating:'operating',under_construction:'being built',approved:'approved',proposed:'proposed',unknown:'status unknown'};
+const official=x=>/official/.test(x.ev||'');
+function rstate(c){const rs=c.r||[];
+ if(rs.some(x=>x.l==='county'&&x.s==='adopted'&&x.k&&c.np===0))return 'ban';
+ const cty=rs.filter(x=>x.l==='county'&&x.s==='adopted'),town=rs.filter(x=>x.l!=='county'&&x.s==='adopted');
+ if(cty.length)return cty.some(official)?'county':'countyLead';
+ if(town.length)return 'town';
+ return rs.some(x=>x.s==='proposed')?'prop':null}
+function okFor(set){const s2=set.filter(c=>c.rs!=='ban'),ok={};Object.keys(SC.scales).forEach(k=>ok[k]=false);MEAS.forEach(k=>{const miss=s2.filter(c=>c.p[k]==null).length;ok[k]=s2.length>0&&miss===0;if(miss)ok['_miss_'+k]=miss});if(s2.some(c=>!c.study))HELD_NATIONAL.forEach(k=>{ok[k]=false;ok['_held_'+k]=1});return ok}
+function fscore(c,g,ok){let s=0,a=0,tot=0,main=false,gap=false;g.ind.forEach((i,j)=>{tot+=i[1];if(!i[0]||!ok[i[0]])return;const v=c.p[i[0]];if(v==null){gap=true;return}s+=i[1]*v;a+=i[1];if(j===0)main=true});if(gap||!a)return null;if(r60()&&(a<.6*tot||!main))return null;return s/a}
+function lscore(c,gs,w,ok){let s=0,k=0,tw=0;gs.forEach(g=>{const wt=w[g.id]||0;if(!wt)return;tw+=wt;const v=fscore(c,g,ok);if(v!=null){s+=wt*v;k+=wt}});if(!k)return null;if(r60()&&k<.5*tw)return null;return s/k}
+function scoreOf(c,ok){const S=lscore(c,GS,W.S,ok),I=lscore(c,GI,W.I,ok);return lens==='S'?S:lens==='I'?I:(S!=null&&I!=null?(blend*S+(100-blend)*I)/100:null)}
+function coverage(ok){const gs=lens==='S'?[['S',GS]]:lens==='I'?[['I',GI]]:[['S',GS],['I',GI]];let have=0,all=0;gs.forEach(([L,g])=>g.forEach(f=>{const w=W[L][f.id]||0;f.ind.forEach(i=>{const share=lens==='O'?(L==='S'?blend:100-blend)/100:1;all+=w*i[1]*share;if(i[0]&&ok[i[0]])have+=w*i[1]*share})}));return all?Math.round(100*have/all):0}
+function rankSet(set,ok){const L=set.filter(c=>c.rs!=='ban').map(c=>[c,scoreOf(c,ok)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]||a[0].n.localeCompare(b[0].n));const m={};L.forEach((x,i)=>m[x[0].f]=i+1);m._n=L.length;return m}
+let natR={},stuR={};
+function rank(){const ALL=C,STUDY=C.filter(c=>c.study);OKS.all=okFor(ALL);OKS.study=okFor(STUDY);
+ natR=CONFIG.rankScope==='all'?rankSet(ALL,OKS.all):{_n:0};stuR=rankSet(STUDY,OKS.study);
+ const ok=curOK();C.forEach(c=>{c.s=c.rs==='ban'||(listScope==='study'&&!c.study)?null:scoreOf(c,ok)});
+ ranked=C.filter(c=>c.s!=null&&(listScope==='all'?CONFIG.rankScope==='all':c.study)).sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n))}
+const tier=(r,n)=>{if(!r||!n)return null;const q=r/n;return q<=.1?'Top 10%':q<=.3?'Next 20%':q<=.6?'Next 30%':'Bottom 40%'};
+// colours
+const SR=['#12303c','#14444f','#155a5e','#16716b','#1f8a78','#33a386','#5cbf97','#97dbb0','#d4f5cc'];
+const BR=['#13263a','#173653','#1c4a70','#25608f','#3478ad','#4f92c8','#76afdf','#a6cdef','#d7e9fa'];
+const ramp=(R,p)=>R[Math.max(0,Math.min(R.length-1,Math.floor(p/100*R.length)))];
+const FILLS={bws:'Water stress (WRI Aqueduct)',nri:'Natural hazard frequency (FEMA NRI)',co2:'Grid carbon rate (eGRID subregion)'};
+function fillOf(c){if(fillBy==='score'){if(c.rs==='ban')return '#3a2a1a';if(listScope==='study'&&!c.study)return 'var(--grey)';return c.s==null?'#2b3a42':ramp(SR,c.s)}
+ const p=fillBy==='nri'?(c.v.nri==null?null:100-c.v.nri):(c.p[fillBy]==null?null:100-c.p[fillBy]);return p==null?'#1a252b':ramp(BR,p)}
+// map
+const NS='http://www.w3.org/2000/svg',svg=$('map'),cg=$('counties');let BASE={x:0,y:0,w:960,h:520},view={x:0,y:0,w:960,h:520,k:1},anim=null;
+function setView(v){view=v;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`)}
+function clampV(v){const k=Math.max(960/BASE.w,Math.min(40,960/v.w)),w=960/k,h=520/k;return {x:Math.max(BASE.x-200,Math.min(BASE.x+BASE.w-w+200,v.x)),y:Math.max(BASE.y-100,Math.min(BASE.y+BASE.h-h+100,v.y)),w,h,k}}
+function animTo(t,ms=650){const f={...view},t0=performance.now();cancelAnimationFrame(anim);const step=n=>{const a=Math.min(1,(n-t0)/ms),e=1-Math.pow(1-a,3),w=f.w+(t.w-f.w)*e;setView({x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,w,h:f.h+(t.h-f.h)*e,k:960/w});if(a<1)anim=requestAnimationFrame(step);else drawOverlays()};anim=requestAnimationFrame(step)}
+function zoomAt(fx,fy,factor){const nw=view.w/factor,k=960/nw;if(k<960/BASE.w-1e-6||k>40)return;setView(clampV({x:view.x+(view.w-nw)*fx,y:view.y+(view.h-view.h/factor)*fy,w:nw,h:view.h/factor}));clearTimeout(zoomAt.t);zoomAt.t=setTimeout(drawOverlays,150)}
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.deltaY<0?1.25:.8)},{passive:false});
+let dragS=null,moved=false;
+svg.addEventListener('pointerdown',e=>{dragS={x:e.clientX,y:e.clientY,v:{...view}};moved=false});
+window.addEventListener('pointermove',e=>{if(!dragS)return;const r=svg.getBoundingClientRect();if(Math.abs(e.clientX-dragS.x)+Math.abs(e.clientY-dragS.y)>4){moved=true;svg.classList.add('drag')}if(moved)setView(clampV({...dragS.v,x:dragS.v.x-(e.clientX-dragS.x)/r.width*dragS.v.w,y:dragS.v.y-(e.clientY-dragS.y)/r.height*dragS.v.h}))});
+window.addEventListener('pointerup',()=>{if(dragS&&moved)drawOverlays();dragS=null;svg.classList.remove('drag')});
+$('zin').onclick=()=>zoomAt(.5,.5,1.6);$('zout').onclick=()=>zoomAt(.5,.5,1/1.6);$('zreset').onclick=()=>animTo({...BASE,k:960/BASE.w});
+function zoomTo(c){if(!c.el)return;const b=c.el.getBBox(),w=Math.max(b.width*8,BASE.w/6),h=w*520/960;animTo(clampV({x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h}))}
+function mk(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+function drawOverlays(){const z=1.4/view.k;['hAdopt','hLead'].forEach(id=>$(id).setAttribute('patternTransform',`rotate(45) scale(${z})`));$('hProp').setAttribute('patternTransform',`scale(${z})`);
+ const rg=$('rst');rg.innerHTML='';if(OV.rst)C.forEach(c=>{if(!c.rs||!c.el)return;const d=P[c.f];
+  if(c.rs==='ban')rg.appendChild(mk('path',{d,class:'rst',fill:'#ffa94d',stroke:'#fff','stroke-width':1.4}));
+  else if(c.rs==='county')rg.appendChild(mk('path',{d,class:'rst',fill:'url(#hAdopt)',stroke:'#ffa94d','stroke-width':.8}));
+  else if(c.rs==='countyLead')rg.appendChild(mk('path',{d,class:'rst',fill:'url(#hLead)',stroke:'#ffa94d','stroke-width':.6,'stroke-dasharray':'3 2'}));
+  else if(c.rs==='prop')rg.appendChild(mk('path',{d,class:'rst',fill:'url(#hProp)',stroke:'#ffd8a8','stroke-width':.6}));
+  else if(c.rs==='town'){rg.appendChild(mk('path',{d,class:'rst',fill:'none',stroke:'#ffa94d','stroke-width':.7,'stroke-dasharray':'2 2'}));const b=c.box;rg.appendChild(mk('circle',{class:'town',cx:b[0],cy:b[1],r:2.2/Math.sqrt(view.k),fill:'#ffa94d',stroke:'#081217','stroke-width':.3}))}});
+ const sg=$('study');sg.innerHTML='';if(OV.study)C.forEach(c=>{if(c.study&&c.el)sg.appendChild(mk('path',{d:P[c.f],class:'study'}))});
+ const pg=$('pins');pg.innerHTML='';if(OV.dc){const g=mk('g',{class:'pin'});DC.pins.forEach(q=>g.appendChild(mk('circle',{cx:q.x,cy:q.y,r:(q.t==='campus'?2.6:Math.max(1.3,Math.min(3.8,Math.sqrt((q.sq||250000)/250000)*1.5)))/Math.sqrt(view.k)})));pg.appendChild(g)}
+ const og=$('ours');og.innerHTML='';if(OV.ours){const g=mk('g',{class:'ours'}),z=2.4/Math.sqrt(view.k);OS.pins.forEach(q=>{const r=mk('rect',{x:q.x-z/2,y:q.y-z/2,width:z,height:z,transform:`rotate(45 ${q.x} ${q.y})`,class:q.g+(q.c?' cf':'')});const t=mk('title',{});t.textContent=`${q.n} (${SL[q.s]||q.s}${q.mw?', '+q.mw+' MW':''})${q.c?' · confirmed':''}`;r.appendChild(t);g.appendChild(r)});og.appendChild(g)}
+ drawPulse()}
+function drawPulse(){const g=$('selg');g.innerHTML='';if(!sel||!OV.dc)return;DC.pins.filter(q=>q.f===sel).forEach(q=>g.appendChild(mk('circle',{cx:q.x,cy:q.y,r:2.2/Math.sqrt(view.k),class:'pulse'})))}
+function paint(){C.forEach(c=>{if(c.el)c.el.style.fill=fillOf(c)});legend()}
+const RSL={ban:'Checked county-wide ban (removed from ranking)',county:'County rule adopted, official source',countyLead:'County rule adopted, press or tracker only',town:'Town rule only (dot marks the county)',prop:'Proposed rule'};
+function legend(){let h='';
+ if(fillBy==='score')h+=`<span>${lensName()} score</span><span>Lower <span class="ramp" style="background:linear-gradient(90deg,${SR.join(',')})"></span> Higher</span><span><span class="sw" style="background:#2b3a42"></span>Not ranked (too little data)</span>`+(listScope==='study'?`<span><span class="sw" style="background:var(--grey)"></span>Outside the study set: facts only</span>`:'');
+ else h+=`<span>${FILLS[fillBy]}</span><span>Less <span class="ramp" style="background:linear-gradient(90deg,${BR.join(',')})"></span> More</span><span><span class="sw" style="background:#1a252b"></span>No data</span>`;
+ if(OV.rst)h+=`<span><span class="sw" style="background:#ffa94d;outline:1px solid #fff"></span>${RSL.ban}</span><span><span class="sw" style="background:repeating-linear-gradient(45deg,#ffa94d 0 2px,#ffa94d22 2px 5px)"></span>${RSL.county}</span><span><span class="sw" style="background:repeating-linear-gradient(45deg,#ffa94d99 0 1px,transparent 1px 5px);outline:1px dashed #ffa94d"></span>${RSL.countyLead}</span><span><span class="sw" style="background:radial-gradient(#ffa94d 35%,transparent 40%);outline:1px dashed #ffa94d"></span>${RSL.town}</span><span><span class="sw" style="background:radial-gradient(#ffd8a8 30%,transparent 35%) 0 0/4px 4px"></span>${RSL.prop}</span>`;
+ if(OV.dc)h+=`<span><span class="sw" style="background:var(--pin);border-radius:50%;width:10px;height:10px"></span>Large existing data center (floor area)</span>`;
+ if(OV.ours)h+=`<span><span class="sw" style="background:#38bdf8;transform:rotate(45deg);width:8px;height:8px"></span>Sites we found: operating</span><span><span class="sw" style="background:#facc15;transform:rotate(45deg);width:8px;height:8px"></span>approved or being built</span><span><span class="sw" style="background:#c084fc;transform:rotate(45deg);width:8px;height:8px"></span>proposed</span><span><span class="sw" style="border:1px solid #38bdf8;transform:rotate(45deg);width:8px;height:8px"></span>hollow = not confirmed yet · shown at the county centre</span>`;
+ $('legend').innerHTML=h}
+const tip=$('tip');
+cg.addEventListener('mousemove',e=>{const p=e.target.closest('path.c');if(!p||dragS){tip.style.display='none';return}const c=byF[p.id.slice(1)],r=$('mapwrap').getBoundingClientRect();
+ tip.innerHTML=`<b>${esc(c.n)}, ${esc(c.st)}</b><br>${posLine(c)}${c.rs&&c.rs!=='ban'?`<br><span style="color:var(--amber)">${RSL[c.rs]}</span>`:''}${DC.county_counts[c.f]?`<br>${DC.county_counts[c.f]} data centers in the atlas`:''}${(OSF[c.f]||[]).length?`<br>${OSF[c.f].length} sites we found`:''}`;
+ tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-280)+'px';tip.style.top=(e.clientY-r.top+14)+'px'});
+cg.addEventListener('mouseleave',()=>tip.style.display='none');
+cg.addEventListener('click',e=>{if(moved)return;const p=e.target.closest('path.c');if(p)select(p.id.slice(1),true)});
+function posLine(c){if(c.rs==='ban')return 'Removed: checked county-wide ban';if(c.s==null)return listScope==='study'&&!c.study?'Outside the study set: facts only':'Not ranked (too little data)';
+ const parts=[];if(natR[c.f])parts.push(`US: ${tier(natR[c.f],natR._n)}`);if(stuR[c.f])parts.push(`Study set: ${tier(stuR[c.f],stuR._n)}`);return parts.join(' · ')+` · score ${Math.round(c.s)}`}
+// panel
+const pct1=v=>v==null?null:(v>0&&v<.1?'<0.1':v.toFixed(1))+'%';
+const or=(v,f=x=>x)=>v==null||v===''?NF:f(v);
+const REG=t=>`<span class="reg">${t}</span>`;
+const srcA=(u,t='source')=>url(u)?` · <a href="${esc(url(u))}" target="_blank" rel="noopener">${t}</a>`:'';
+function ring(s){const r=44,L=2*Math.PI*r;return `<div class="ring"><svg width="104" height="104" aria-hidden="true"><defs><linearGradient id="rg"><stop offset="0" stop-color="#0e7490"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs><circle cx="52" cy="52" r="${r}" fill="none" stroke="#1b2f39" stroke-width="9"/><circle class="arc" cx="52" cy="52" r="${r}" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L}" data-off="${L*(1-(s||0)/100)}"/></svg><div class="num">${s==null?'–':Math.round(s)}</div></div>`}
+const curOK=()=>OKS[listScope==='all'?'all':'study'];
+const lensG=()=>lens==='I'?GI:lens==='S'?GS:[...GS,...GI],lensW=()=>lens==='I'?W.I:lens==='S'?W.S:{...W.S,...W.I};
+function bars(c){const ok=curOK(),w=lensW();return lensG().filter(g=>w[g.id]>0||g.id==='econ').map(g=>{const v=fscore(c,g,ok);return `<div class="row"><span>${g.name}${g.id==='grid'?REG('mostly regional'):''}</span>${v==null?`<span class="na">${g.id==='econ'?'no data source yet':'not scored in this view'}</span>`:`<div class="track"><div class="fill" data-w="${v}"></div></div>`}<span>${v==null?'':Math.round(v)}</span></div>`}).join('')}
+function limiting(c){const ok=curOK(),w=lensW();let lo=null;const unk=[];lensG().forEach(g=>{if(!w[g.id])return;const v=fscore(c,g,ok);if(v==null)unk.push(g.name);else if(!lo||v<lo[1])lo=[g.name,v]});return (lo?`<b>Biggest constraint:</b> ${lo[0]} (${Math.round(lo[1])} of 100).`:'')+(unk.length?` Not scored here: ${unk.join(', ')}.`:'')}
+function rstList(c){const rs=c.r||[];if(!rs.length)return '<span class="nf">none found yet (not the same as none existing)</span>';
+ return '<ul class="src">'+rs.slice(0,8).map(x=>`<li><b style="color:var(--ink)">${esc(x.j)}</b> (${x.l==='county'?'county':'town'}): ${esc(x.c)}, ${esc(x.s)}${x.e?' until '+esc(x.e):''}<br>${official(x)?'official source':esc(x.ev||'source unknown')} · ${x.k?'hand-checked':'not yet checked'}${x.lc?' · last checked '+esc(x.lc):''}${x.l==='county'&&x.s==='adopted'&&x.k&&c.np?` · doesn't cover ${c.np} town${c.np===1?'':'s'}`:''}${srcA(x.u)}</li>`).join('')+(rs.length>8?`<li>+${rs.length-8} more</li>`:'')+'</ul>'}
+function water(c){const w=EX.water[c.f]||{},d=c.d;let h='<dl>';
+ h+=`<dt>Big-user terms</dt><dd>${w.g?`graded ${esc(w.g[0])} of 100 (draft)${srcA(w.g[1])}`:w.t?`${esc(clean(w.t[0]))}${srcA(w.t[1])} <span class="nf">(keyword match, not reviewed)</span>`:d.terms?`${esc(clean(d.terms[1]))} <span class="nf">(note)</span>`:NF}</dd>`;
+ h+=`<dt>Water stress</dt><dd>${or(c.v.bws,v=>v.toFixed(2)+' of 5')}${REG('basin-based')}</dd>`;
+ if(d.reclaim)h+=`<dt>Reclaimed water</dt><dd>${esc(clean(d.reclaim[1]))} <span class="nf">(note)</span></dd>`;
+ h+='</dl>';
+ h+=w.rows&&w.rows.length?`<div class="sub" style="margin:6px 0 0">Water providers and rules on file (${w.n})</div><ul class="src">${w.rows.slice(0,3).map(r=>`<li>${esc(clean(r[0]))} · ${esc(r[2])}${srcA(r[1])}</li>`).join('')}</ul>`:`<div class="sub" style="margin:6px 0 0">Water provider: ${NF}</div>`;return h}
+function power(c){const p=EX.power[c.f],d=c.d,st=s=>s==='confirmed'?'found':s==='searched_not_found'?'searched, not found':s?esc(s.replace(/_/g,' ')):null;
+ const tariff=p&&st(p.t)?st(p.t)+srcA(p.tu):d.tariff?esc(clean(d.tariff[1]))+' <span class="nf">(note)</span>':NF;
+ const llp=p&&st(p.l)?st(p.l)+srcA(p.lu):d.llp?esc(clean(d.llp[1]))+' <span class="nf">(note)</span>':NF;
+ return `<dl><dt>Main utility</dt><dd>${or(p?.u||c.ut,esc)}</dd><dt>Grid region</dt><dd>${or(c.ba,esc)}${c.sg?' · '+esc(c.sg):''}</dd><dt>Large-load tariff</dt><dd>${tariff}</dd><dt>Large-load process</dt><dd>${llp}</dd><dt>Reserve margin 2030</dt><dd>${or(c.v.rm,v=>(v>0?'+':'')+v+' pts vs NERC reference')}${REG('NERC region')}</dd><dt>Outage minutes</dt><dd>${c.v.saidi!=null?c.v.saidi+' min/yr':c.x.saidi_any!=null?c.x.saidi_any+' min (other standard, not comparable)':NF}</dd><dt>Industrial price</dt><dd>${or(c.v.price,v=>(v*100).toFixed(1)+'¢/kWh')}${c.x.pnote?REG(c.x.pnote):REG('main utility')}</dd><dt>Transmission</dt><dd>${or(c.v.tx,v=>v+' km of 230 kV+ per 1,000 km²')}</dd></dl>`}
+function facility(c){const it=MW/PUE,op=MW*UTIL,u=(EX.power[c.f]||{}).u||c.ut;
+ return `<div class="sec"><h3>Your facility: ${MW.toLocaleString()} MW</h3><dl><dt>Whole building</dt><dd>${MW.toLocaleString()} MW design load</dd><dt>Computing (IT)</dt><dd>${it.toFixed(0)} MW at PUE ${PUE}</dd><dt>Typical draw</dt><dd>${op.toFixed(0)} MW at ${Math.round(UTIL*100)}% utilization</dd><dt>Energy per year</dt><dd>about ${Math.round(op*8760/1000).toLocaleString()} GWh</dd><dt>Water use</dt><dd><span class="nf">not estimated yet: the team hasn't set a water-use rate</span></dd></dl><div class="sub" style="margin:8px 0 0"><b style="color:var(--ink)">Ask ${u?esc(u):'the utility'}:</b> can you serve ${MW.toLocaleString()} MW at a site here, under which large-load process, and by when?</div><div class="sub" style="margin:4px 0 0">Same method as the team's facility calculator. Scores and ranks don't change with size.</div></div>`}
+function select(f,zoom){sel=f;const c=byF[f];if(!c)return;document.querySelectorAll('#map path.sel').forEach(p=>p.classList.remove('sel'));if(c.el){c.el.classList.add('sel');c.el.parentNode.appendChild(c.el)}
+ if(zoom)zoomTo(c);drawPulse();
+ const rb=c.rs?`<span class="badge ${c.rs==='ban'?'ban':c.rs==='prop'?'prop':'adopt'}">${RSL[c.rs].replace(/ \(.*\)$/,'')}</span>`:'';
+ let h=`<h2>${esc(c.n)}, ${esc(c.st)}</h2><div class="sub">${c.e==='1'?'<span class="badge study">Pilot</span>':c.study?'<span class="badge study">Study set</span>':''}${rb}</div>`;
+ if(c.rs==='ban')h+=`<div class="limit">Removed from the ranking: a checked, in-force, county-wide ban (decision M06). Facts below still show.</div>`;
+ else if(c.s==null)h+=`<div class="limit" style="background:#5eead40d;border-color:#5eead433">${listScope==='study'&&!c.study?'Outside the study set, so not scored in this view. Switch the list to all counties to see its score.':'Not ranked: too little data under the current rule.'} Every fact we hold is below.</div>`;
+ else{const t=listScope==='study'?tier(stuR[c.f],stuR._n):tier(natR[c.f],natR._n);
+  h+=`<div class="hero">${ring(c.s)}<div class="rank"><b>${t}</b><div>${natR[c.f]?`US #${natR[c.f]} of ${natR._n}`:''}${natR[c.f]&&stuR[c.f]?' · ':''}${stuR[c.f]?`study set #${stuR[c.f]} of ${stuR._n}`:''}</div><div>${lensName()} score · data coverage ${coverage(curOK())}% of the weight</div><div style="margin-top:6px">${cmp.includes(f)?`<button class="btn" data-cmp="${f}">In compare ✓</button>`:`<button class="btn pri" data-cmp="${f}" ${cmp.length>=4?'disabled':''}>Add to compare</button>`}</div></div></div><div class="limit">${limiting(c)}</div><div class="bars">${bars(c)}</div>`}
+ const dcN=DC.county_counts[f]||0;
+ h+=facility(c)+`<div class="sec"><h3>Power</h3>${power(c)}</div><div class="sec"><h3>Water</h3>${water(c)}</div><div class="sec"><h3>Restrictions</h3>${rstList(c)}${(SC.screen_flags[f]||[]).map(s=>`<p class="sub">Screen ${esc(s[0])} note: ${esc(clean(s[1]))}</p>`).join('')}</div>`;
+ h+=`<div class="sec"><h3>Land and hazards</h3><dl><dt>Off limits land</dt><dd>${or(c.v.off,v=>v.toFixed(1)+'%')}</dd><dt>Developable (draft)</dt><dd>${or(c.v.dev,v=>v.toFixed(1)+'%')}</dd><dt>Severe hazards</dt><dd>${c.hz&&c.hz.length?esc(c.hz.join(', ')):'<span class="nf">none above the 99th percentile</span>'}</dd><dt>Flood zones</dt><dd>${c.x.fw==null&&c.x.f100==null?'<span class="nf">map not loaded</span>':`floodway ${pct1(c.x.fw)} · 100-yr ${pct1(c.x.f100)}`}</dd><dt>Critical habitat</dt><dd>${or(c.v.hab,v=>pct1(v)+' (note)')}</dd></dl></div>`;
+ h+=`<div class="sec"><h3>Community and market</h3><dl><dt>Air quality</dt><dd>${c.na?'nonattainment: '+esc(c.na):c.v.nonatt===0?'attainment':NF}</dd><dt>Grid carbon</dt><dd>${or(c.v.co2,v=>v+' lb/MWh')}${REG('eGRID subregion')}</dd><dt>Energy burden</dt><dd>${or(c.v.burden,v=>v+'% of low-income household income')}</dd><dt>Data centers</dt><dd>${dcN?dcN+' in the atlas':'<span class="nf">none in the atlas (not the same as none)</span>'}</dd><dt>Sites we found</dt><dd>${(OSF[f]||[]).length?`<ul class="src">${OSF[f].map(q=>`<li>${q.u?`<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.n)}</a>`:esc(q.n)}: ${SL[q.s]||esc(q.s)}${q.mw?`, ${esc(q.mw)} MW`:''}${q.c?' · confirmed':''}</li>`).join('')}</ul>`:'<span class="nf">none logged yet</span>'}</dd><dt>Construction workers</dt><dd>${or(c.v.jobs,v=>Math.round(v).toLocaleString())}</dd></dl></div>`;
+ h+=`<div class="sec"><h3>Questions to ask</h3><select id="aud" aria-label="Questions for" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin-bottom:6px"><option value="company">A company choosing a location</option><option value="official">A local official reviewing a proposal</option></select><ul class="src">${QUESTIONS[aud].map(q=>`<li><b style="color:var(--ink)">${q[0]}:</b> ${q[1]}</li>`).join('')}</ul></div>`;
+ $('panel').innerHTML=h;$('aud').value=aud;$('aud').onchange=e=>{aud=e.target.value;select(sel,false)};
+ requestAnimationFrame(()=>{$('panel').querySelectorAll('.fill').forEach(el=>el.style.width=el.dataset.w+'%');$('panel').querySelectorAll('circle.arc').forEach(el=>el.style.strokeDashoffset=el.dataset.off)});
+ $('panel').querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>toggleCmp(b.dataset.cmp));
+ document.querySelectorAll('.li').forEach(x=>x.classList.toggle('on',x.dataset.f===f))}
+// list, compare, weights
+function list(){const q=$('q').value.trim().toLowerCase();let L;
+ if(q){L=C.filter(c=>(c.n+', '+c.st).toLowerCase().includes(q)).slice(0,60);$('listTitle').textContent='Search results'}
+ else{L=ranked;$('listTitle').textContent=`${lensName()}: ${listScope==='study'?'study set':'all counties'} (${ranked.length.toLocaleString()} ranked)`}
+ const R=listScope==='study'?stuR:natR;
+ $('list').innerHTML=L.slice(0,400).map(c=>`<button class="li ${sel===c.f?'on':''}" data-f="${c.f}"><span class="r" title="${R[c.f]?'#'+R[c.f]+' of '+R._n:''}">${R[c.f]?tier(R[c.f],R._n):'·'}</span><span>${esc(c.n)}, ${esc(c.st)}</span><span class="sb">${c.s!=null?`<i style="width:${c.s}%"></i>`:''}</span><span class="fl" title="${c.rs?RSL[c.rs]:''}">${c.rs==='ban'?'⛔':c.rs?'⚑':''}</span></button>`).join('')+(L.length>400?'<p class="sub" style="padding:8px 14px">Showing the first 400. Search to find any county.</p>':'');
+ $('list').querySelectorAll('.li').forEach(x=>x.onclick=()=>{select(x.dataset.f,true);document.querySelector('main').scrollIntoView({behavior:'smooth'})})}
+function toggleCmp(f){if(cmp.includes(f))cmp=cmp.filter(x=>x!==f);else if(cmp.length<4)cmp.push(f);drawCmp();if(sel)select(sel,false)}
+function drawCmp(){const gs=lens==='I'?GI:GS,ok=curOK();let h=cmp.map(f=>{const c=byF[f];return `<div class="cc"><button class="x" data-x="${f}" aria-label="Remove ${esc(c.n)}">×</button><h4>${esc(c.n)}, ${esc(c.st)}</h4><div class="big">${c.s==null?'–':Math.round(c.s)}</div><div class="sub" style="margin:0 0 6px">${listScope==='study'?(stuR[c.f]?tier(stuR[c.f],stuR._n)+' study set':'not in study set'):(natR[c.f]?tier(natR[c.f],natR._n)+' US':'not ranked')}${c.rs?` · <span style="color:var(--amber)">${RSL[c.rs].replace(/ \(.*\)$/,'').toLowerCase()}</span>`:''}</div>${gs.filter(g=>g.id!=='econ').map(g=>{const v=fscore(c,g,ok);return `<div class="mb"><span>${g.name.split(' ')[0]}</span>${v==null?'<span class="nf">–</span>':`<div class="track"><div class="fill" style="width:${v}%"></div></div>`}</div>`}).join('')}<div class="sub" style="margin:6px 0 0">${esc((EX.power[f]||{}).u||c.ut||'utility not found yet')}</div></div>`}).join('');
+ for(let i=cmp.length;i<4;i++)h+=`<div class="cc empty">${i===cmp.length?'Click a county on the map or list, then “Add to compare”':''}</div>`;
+ $('cmp').innerHTML=h;$('cmp').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>toggleCmp(b.dataset.x))}
+function wsum(){const fmt=(L,gs)=>{const t=Object.values(W[L]).reduce((a,b)=>a+b,0)||1;return gs.filter(g=>W[L][g.id]).map(g=>`${g.name.split(' ')[0]} ${Math.round(W[L][g.id]/t*100)}`).join(' · ')};
+ const same=JSON.stringify(W)===JSON.stringify({S:BAL.S,I:BAL.I})&&blend===BAL.b;
+ $('wsum').innerHTML=`<b style="color:var(--ink)">${same?'Balanced':'Custom'}</b> · ${lens==='I'?fmt('I',GI):fmt('S',GS)}${lens==='O'?` · blend ${blend}/${100-blend}`:''}`}
+function wbox(){const sect=(L,gs,t)=>`<p class="sub" style="margin-top:14px"><b style="color:var(--ink)">${t}</b></p>`+gs.map(g=>`<div class="wrow"><div class="t"><span>${g.name}</span><span id="wv-${g.id}">${g.id==='econ'?'no data':W[L][g.id]}</span></div><input type="range" min="0" max="50" value="${W[L][g.id]}" data-l="${L}" data-g="${g.id}" ${g.id==='econ'?'disabled':''} aria-label="${g.name}"></div>`).join('');
+ $('wbox').innerHTML=(lens!=='I'?sect('S',GS,'Suitability'):'')+(lens!=='S'?sect('I',GI,'Impact'):'')+(lens==='O'?`<div class="wrow"><div class="t"><span>Blend: suitability share</span><span id="wv-blend">${blend}%</span></div><input type="range" min="0" max="100" value="${blend}" id="blendR" aria-label="Blend"></div>`:'');
+ $('wbox').querySelectorAll('input[data-g]').forEach(el=>el.oninput=()=>{W[el.dataset.l][el.dataset.g]=+el.value;$('wv-'+el.dataset.g).textContent=el.value;refresh()});
+ const br=$('blendR');if(br)br.oninput=()=>{blend=+br.value;$('wv-blend').textContent=blend+'%';refresh()}}
+function openD(id){const d=$(id);d.classList.add('open');d.setAttribute('aria-hidden','false')}
+document.querySelectorAll('.drawer [data-close]').forEach(b=>b.onclick=()=>{const d=b.closest('.drawer');d.classList.remove('open');d.setAttribute('aria-hidden','true')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.drawer.open').forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')})});
+$('wedit').onclick=()=>{wbox();openD('wdrawer')};$('medit').onclick=()=>openD('mdrawer');
+$('wreset').onclick=()=>{W={S:{...BAL.S},I:{...BAL.I}};blend=BAL.b;wbox();refresh()};
+$('cmpClear').onclick=()=>{cmp=[];drawCmp();if(sel)select(sel,false)};
+$('q').oninput=list;$('rule60').onchange=refresh;
+$('mw').onchange=e=>{MW=+e.target.value;if(sel)select(sel,false)};
+const press=(sel,attr,val)=>document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x.dataset[attr]===val));
+document.querySelectorAll('#lens button').forEach(b=>b.onclick=()=>{lens=b.dataset.l;if($('wdrawer').classList.contains('open'))wbox();refresh()});
+document.querySelectorAll('#scopeSeg button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='all'&&CONFIG.rankScope!=='all')return;listScope=b.dataset.s;refresh()});
+document.querySelectorAll('#fill button').forEach(b=>b.onclick=()=>{fillBy=b.dataset.f;press('#fill button','f',fillBy);paint()});
+document.querySelectorAll('.tog').forEach(b=>b.onclick=()=>{OV[b.dataset.o]=!OV[b.dataset.o];b.setAttribute('aria-pressed',OV[b.dataset.o]);drawOverlays();legend()});
+function kpis(){const n=k=>C.filter(c=>c.rs===k).length,anyR=C.filter(c=>c.rs).length,wN=Object.values(EX.water).filter(w=>(w.rows||[]).length||w.t||w.g).length;
+ $('kpis').innerHTML=[[stuR._n,`study counties ranked (of ${C.filter(c=>c.study).length})`,'#14b8a6'],[C.length,'counties with facts on the map','#7cc4ff'],[anyR,`counties with a restriction on file (${n('county')+n('countyLead')} county rules, ${n('town')} town only, ${n('ban')} checked bans)`,'#ffa94d'],[DC.total,'existing data centers in the atlas','#ff6b9a'],[wN,'counties with water provider sources on file','#7cc4ff']].map(([b,s,g])=>`<div class="kpi" style="--glow:${g}"><b>${Number(b).toLocaleString()}</b><span>${s}</span></div>`).join('')}
+function method(){const ok=curOK(),held=HELD_NATIONAL.filter(k=>ok['_held_'+k]),miss=MEAS.filter(k=>ok['_miss_'+k]&&!ok['_held_'+k]).map(k=>`${k} (missing for ${ok['_miss_'+k]})`);$('unscored').textContent=[miss.length?'Not scored in this view because some counties lack them: '+miss.join(', ')+'.':'',held.length?'Held out of this view until the phase 2 gate (decision P05): '+held.map(k=>k==='rm'?'rm (reserve margin)':k).join(', ')+'.':''].filter(Boolean).join(' ')}
+function refresh(){press('#lens button','l',lens);press('#scopeSeg button','s',listScope);rank();paint();list();drawCmp();wsum();kpis();method();if(sel)select(sel,false)}
+// load
+Promise.all(['counties.json','paths.json','datacenters.json','draft_scales.json','county_extra.json','sites.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()}).catch(e=>u==='county_extra.json'?{water:{},power:{}}:u==='sites.json'?{pins:[]}:Promise.reject(e)))).then(([cs,ps,dc,sc,ex,os])=>{
+ OS=os;OS.pins.forEach(q=>(OSF[q.f]=OSF[q.f]||[]).push(q));
+ C=cs;SC=sc;DC=dc;EX=ex;C.forEach(c=>{byF[c.f]=c;c.study=c.e!=='3';P[c.f]=ps[c.f]});pct();C.forEach(c=>c.rs=rstate(c));
+ C.forEach(c=>{if(!P[c.f])return;const p=mk('path',{d:P[c.f],class:'c',id:'c'+c.f});c.el=p;cg.appendChild(p)});
+ C.forEach(c=>{if(c.el){const b=c.el.getBBox();c.box=[b.x+b.width/2,b.y+b.height/2]}});
+ const bb=cg.getBBox(),pad=8;let w=bb.width+pad*2,h=bb.height+pad*2;if(w/h>960/520)h=w*520/960;else w=h*960/520;BASE={x:bb.x+bb.width/2-w/2,y:bb.y+bb.height/2-h/2,w,h};setView({...BASE,k:960/w});
+ $('presetTbl').tBodies[0].innerHTML=Object.entries(PRE).map(([k,p])=>`<tr><td><b>${p.name}</b>${k==='bal'?' (M04, live)':' (draft; the group sets it after phase 2)'}</td><td>${GS.map(g=>g.name.split(' ')[0]+' '+p.S[g.id]).join(', ')}</td><td>${GI.map(g=>g.name.split(' ')[0]+' '+p.I[g.id]).join(', ')}</td><td>${p.b}</td></tr>`).join('');
+ $('scaleRows').innerHTML=Object.values(SC.scales).map(s=>`<tr><td><b>${esc(s.label)}</b></td><td>${s.levels.map(l=>`${l[0]}: ${esc(l[1])}`).join('<br>')}</td></tr>`).join('');
+ $('loading').remove();cmp=['51107','06085','25017'].filter(f=>byF[f]);
+ drawOverlays();refresh();select('51107',false);
+ const old=location.pathname.includes('/screening/')?'../pilots.html':'pilots.html';fetch(old,{method:'HEAD'}).then(r=>{if(r.ok)$('oldLink').innerHTML=`Detailed power, cost and water analysis for the three pilot counties: <a href="${old}">three-county comparison</a>.`}).catch(()=>{});
+}).catch(e=>{$('loading').textContent='Could not load the county data ('+e.message+'). Open this page through a web server.'});
+}
+</script>
+</body>
+</html>

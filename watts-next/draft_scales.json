@@ -1,0 +1,63 @@
+{
+  "about": "Draft scales for written findings (Jeff approved December 6, 2026). A finding is scored only when it exists for every county in the selected scope; otherwise it is shown as a note. Each level has a definition and an example. Pilot findings come from the sources named in each entry and must be re-checked before citation.",
+  "scales": {
+    "llp": {"label": "Large-load process open", "factor": "grid", "share": 10, "levels": [
+      [100, "The serving utility runs an open, published process for new large loads.", "No pilot yet; for example a utility page inviting large-load applications with a stated timeline."],
+      [50, "A process exists but its terms are not final.", "Loudoun: NOVEC large-load terms case still pending at the Virginia SCC."],
+      [25, "The main utility is closed to new large loads and another utility in the county has not been checked.", "Santa Clara: Silicon Valley Power takes no new data-centre applications; PG&E not checked."],
+      [0, "Every utility serving the county is closed to new large loads.", "No pilot."]]},
+    "reclaim": {"label": "Reclaimed water available", "factor": "water", "share": 25, "levels": [
+      [100, "Reclaimed (recycled) water is available to new industrial customers.", "No pilot at this level."],
+      [70, "Reclaimed water is required where available and the network reaches industrial areas.", "Santa Clara: City Code 13.15.160 requires recycled water where available."],
+      [30, "A reclaimed system exists but new reservations are paused.", "Loudoun: Loudoun Water paused new reclaimed reservations on November 3, 2025."],
+      [0, "No reclaimed water system serves the county.", "No pilot."]]},
+    "terms": {"label": "Water provider terms", "factor": "water", "share": 15, "levels": [
+      [100, "Terms for large users are documented and the provider states supply is sufficient.", "Loudoun (90): terms documented, supply stated sufficient, no site commitment."],
+      [60, "Supply is stated adequate but no connection terms were found.", "Santa Clara: City expects no dry-year shortage; no connection terms found."],
+      [30, "The provider reports supply constraints.", "No pilot."],
+      [0, "The provider will not serve new large users.", "No pilot."]]},
+    "tariff": {"label": "Large-load tariff published", "factor": "cost", "share": 20, "levels": [
+      [100, "A large-customer rate schedule is published.", "All three pilots (Eversource, National Grid, Dominion, NOVEC, PG&E, SVP)."],
+      [0, "No published large-customer schedule.", "No pilot."]]},
+    "tax": {"label": "Data-centre tax incentive", "factor": "cost", "share": 20, "levels": [
+      [100, "An active state or local data-centre equipment tax exemption.", "Loudoun: Code of Virginia 58.1-609.3 (not yet logged in the repo; verify)."],
+      [20, "An exemption exists but new certifications are paused.", "Middlesex: Massachusetts EOED not accepting new certifications."],
+      [0, "No exemption found.", "Santa Clara: none found (verify)."]]},
+    "restr": {"label": "Data-centre restriction status", "factor": "land", "share": 30, "levels": [
+      [100, "Searched; no restriction found.", "No pilot."],
+      [60, "Town-level restrictions only.", "Middlesex (Lowell, Burlington) and Santa Clara (Gilroy, Morgan Hill)."],
+      [20, "A county-level pause covers most new projects.", "Loudoun: pause on new special-exception applications, November 17, 2026."],
+      [0, "County-wide ban (also removes the county as hard screen 1).", "No pilot."]]},
+    "zoning": {"label": "Zoning allows data centres", "factor": "land", "share": 20, "levels": [
+      [100, "Allowed by right.", "No pilot."],
+      [50, "Allowed by special exception.", "Loudoun: special exception required since March 18, 2025."],
+      [30, "Allowed with a size cap or in limited districts.", "Middlesex: Burlington allows only under 50,000 sq ft (one of 54 towns checked)."],
+      [0, "Prohibited (also hard screen 5 if county-wide).", "No pilot."]]}
+  },
+  "findings": {
+    "51107": {
+      "llp": [50, "Process exists; NOVEC large-load terms case still pending at the Virginia SCC (no final order found).", "PR #174 PILOT_SITING_PERPLEXITY (NOVEC/SCC row)"],
+      "reclaim": [30, "Reclaimed tariff published, but Loudoun Water paused new reclaimed reservations Nov 3, 2025.", "WN18 / WN62 water sheets"],
+      "terms": [90, "Loudoun Water terms documented, incl. flow-based capacity charges for water-cooled data centres; provider says potable supply is sufficient. No site commitment.", "WN62; PR #174"],
+      "tariff": [100, "Published large-customer schedules: Dominion and NOVEC.", "registers/pilot_published_tariffs_2026_12_01.json"],
+      "tax": [100, "Virginia sales and use tax exemption for data-centre equipment (Code of Va. 58.1-609.3). Public statute, not yet logged in the repo: verify.", "Code of Virginia (to log)"],
+      "restr": [20, "County pause on new special-exception data-centre applications, adopted Nov 17, 2026; covers most new projects.", "pilot-evidence policy_leads"],
+      "zoning": [50, "Data centres need a special exception since March 18, 2025 (by-right ended).", "pilot-evidence policy_leads"]},
+    "06085": {
+      "llp": [25, "Silicon Valley Power (City of Santa Clara) accepts no new data-centre applications (council report 26-1037). PG&E, which serves most county land, not checked.", "PR #174 (SVP rows)"],
+      "reclaim": [70, "City Code 13.15.160 requires recycled water where available; new data centres have extended the network.", "PR #174"],
+      "terms": [60, "City of Santa Clara expects no dry-year shortage next year; no connection terms found; San Jose and Gilroy not checked.", "WN62"],
+      "tariff": [100, "Published large-customer schedules: PG&E and SVP.", "registers/pilot_published_tariffs_2026_12_01.json"],
+      "tax": [0, "No California sales-tax exemption for data-centre equipment found. Not yet logged in the repo: verify.", "to log"],
+      "restr": [60, "Town-level only: Gilroy moratorium (Sept 2026), Morgan Hill moratorium (press), plus the SVP utility pause in Santa Clara city.", "pilot-evidence; PR #174"]},
+    "25017": {
+      "tariff": [100, "Published large-customer schedules: Eversource and National Grid.", "registers/pilot_published_tariffs_2026_12_01.json"],
+      "tax": [20, "Massachusetts EOED is not accepting new data-centre sales-tax exemption certifications until further notice.", "PR #174 (EOED row)"],
+      "restr": [60, "Town-level only: Lowell ordinance and generator dispute; Burlington size cap.", "pilot-evidence; PR #174"],
+      "zoning": [30, "Burlington allows data centres only below 50,000 sq ft. Only one town checked of 54.", "PR #174 (Burlington row)"]}
+  },
+  "screen_flags": {
+    "06085": [[2, "Silicon Valley Power (City of Santa Clara) takes no new data-centre applications; covers the city's territory, not the county.", "Santa Clara council report 26-1037 (PR #174)"]],
+    "25017": [[5, "Burlington zoning allows data centres only under 50,000 sq ft; town only, not the county.", "Burlington use table (PR #174)"]]
+  }
+}

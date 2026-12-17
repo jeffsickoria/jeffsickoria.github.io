@@ -1,27 +1,130 @@
 {
-  "schema_version": 1,
-  "built_at_utc": "2026-10-27T19:20:57.480018+00:00",
+  "build": "python scripts/build_dashboard_release.py",
+  "data_release": {
+    "built_at_utc": "2026-10-27T19:20:57.480018+00:00",
+    "files": {
+      "county-screen.geojson": "4f769c01c97edc4403c21d995636076d19311830ec7b0d79ca7fc17ffa53f6da",
+      "dashboard-data.json": "cf488767ca484b93798bde9b7f4f623b4dc81d966b0d44d6a51130b58856b041"
+    },
+    "note": "Frozen regional and county data; its embedded frontend_source_sha256 describes the October 27 interface, not this build.",
+    "product_release_id": "81d13d6c11c72a15689bb5eaabde0dfd83367e2abe3570807986a06b672a4154"
+  },
+  "deployment": "Not recorded here. Deploy only this folder, after the separate authorization in docs/TEAM_DASHBOARD.md.",
   "files": {
-    "map.html": "14d9c9ef9014162b14afb04bac394bf329801a0db2f39e64912535c07f40a661",
-    "legacy-map.css": "e270b2c9ee8764d623f79a6ee422e6aef1e9911707b579e0e02ff9fd23e2d1a9",
-    "pilot-score-ui.js": "9489c0ec4f30a7a784bab94f1dc6b4b9efd5ce7c75d3a89f800c3eddcfbf9eb0",
-    "flow.js": "fa72f85c7004cfd770f8c2d196b2c52307dd2d28dd4d9b79f43ff87fd3660dd6",
-    "research-workflow.js": "2c8101f390cb283c61f9f27af3553ce2f8526142c2287751664916f55769156d",
+    "comparison-panels.js": "acd2b83245ba40715a5fc635bf3140dc2a2b85a67fce59b038e7f586dd053c84",
+    "cost-water.js": "c3fccbcf732aed7d57b5e610d2b3b6e9e59bd31feb141055071cc698e098504f",
+    "counties.json": "56d93bd02c434620f387e35f04f618ef17ea096e6e5e20d425f1eecba3480f8c",
+    "county-map.js": "d6b4780712542b54353d2ddac3f87c40110d09dcf93bfdf13164576314917ea2",
+    "county-screen.geojson": "4f769c01c97edc4403c21d995636076d19311830ec7b0d79ca7fc17ffa53f6da",
+    "county_extra.json": "f8141391986f6582df28d4c971fb7958c8039700f248194bd18a89e9238c340d",
     "dashboard-data.json": "cf488767ca484b93798bde9b7f4f623b4dc81d966b0d44d6a51130b58856b041",
     "dashboard.css": "2b597dd0403369ff0fa8b3692f4f4275921dd732ad09e65d4a4d045717644200",
-    "scenario-math.js": "71c219467a3b22b1f0faed10fd3e13f9bc6e07510b60ff578364ad491a5121a8",
-    "county-map.js": "30660953c1ff2ba3b81e2dbeb26b897b76f5e27dc6a7088829193614a542b35e",
-    "flow.css": "f2340f46ca8bc3b75a932e71e4b619fff0f8402321d8b0e594e8ea3ae091a0ce",
-    "research.html": "14d9c9ef9014162b14afb04bac394bf329801a0db2f39e64912535c07f40a661",
+    "dashboard.js": "342fa98fbc59c225328660ac835aca9117d3aeb47d515ec416689f16d05f7269",
+    "datacenters.json": "0319d2ad620fbce9e3f39f1b41e63684a358763d3f2101761b6858003d5d828a",
+    "draft_scales.json": "0867fd7d616c2edba8278a9901e0fcbc9bc058ca16d2737b0eb9a12124a2b818",
+    "facility-math.js": "7173799ad540d1eb94a66b974915caf2d399eb486c35b1f0a8331109bc23ef6a",
+    "flow.css": "d8754d2790bd9234ebdf2f0c477a4b9bc332b20a69b2aad6f2759a93704a7b04",
+    "flow.js": "f7f5255a257c71a198f27de6a1cd31da9aa257730c219d3e366d50b3baea533d",
+    "index.html": "d3e015ffbf61a5b90c555a34c884a60dbd9ee805ddba72eb3316631892bde470",
+    "legacy-map.css": "e270b2c9ee8764d623f79a6ee422e6aef1e9911707b579e0e02ff9fd23e2d1a9",
     "map-dashboard.js": "6b4216856ead8213d606f81a5f5aabe08dd5a0caeab25b6238e440dbc8c190fd",
-    "pilot-scoring.js": "160aa7ad0268c4ac4befb8c6f024416a804d47d6b4df533c36f51ef04b78e4b6",
-    "usage-inventory.json": "256cf3235c5ebdc9b324c195695f5540740c4d40b215cb62856b571bf6c19da1",
-    "dashboard.js": "d1701871701043c97982bd53b0007a22c45c11bd9b807cef9dbdcd931cd17745",
+    "map-layers.js": "4951ea042a3d08539a4e68c7273abd28021d8a3060f07c26f8b4358522c2760f",
     "map-scoring.css": "3b14bc0e9a86e3b4185aeea06216ebe91317db8dfbba9f2d2e256aa97fa1673f",
-    "map-layers.js": "a172bc702b8a4fe4e340f0af3fd98749713970f0927ebd19fb7a289accb32b45",
-    "index.html": "fd70ed77709b672cfeee93fe152d5503db29632c500d2d0c1a70d5595cad691e",
-    "research-context.js": "5289177df1fd4a81f93247cc94138d0c7bd7a7a9185f0fce89b2db7d7e663d2d",
-    "county-screen.geojson": "4f769c01c97edc4403c21d995636076d19311830ec7b0d79ca7fc17ffa53f6da"
+    "map.html": "e4295966df0146b4306dc9425a2767afff48f5f6fb68840f098b2b50d274f067",
+    "paths.json": "11d5fb48bff362fb3d809a67d683bcf66f79140b8db62598bbfd8035148b0fac",
+    "pilot-eligibility.js": "5afb07d803786bf5c2df7b3ee30f3d7069118ce23697b625562cc3a4a7d28be7",
+    "pilot-evidence.json": "8b28255503717a5d2a836a62814a1692767446b3bfb165f989361c0aa5d9d249",
+    "pilot-score-ui.js": "242aa40ca0dca7e35920b025cbcb39dbf055ba0ce76cdfaee8b3842bf1ff08ff",
+    "pilot-scoring.js": "0a4fb500efa6940f75bc2f6fd539b1ff7bda1f5b336c25cd84c35ee425b0790f",
+    "pilots.html": "31e1b069286b4e22dc1fb55470f936e8bdac7e1d9b58b761d30adc8232ad2187",
+    "research-context.js": "09ddef0a29a2cac94b5735a5a68a22c2f3318ca0350fb6497c71e02734a6d37c",
+    "research-workflow.js": "2c8101f390cb283c61f9f27af3553ce2f8526142c2287751664916f55769156d",
+    "research.html": "e4295966df0146b4306dc9425a2767afff48f5f6fb68840f098b2b50d274f067",
+    "restriction-layer.json": "2d0ffb12d9f14b9fa41fa97c5d8106d307cf01e71ca25c6083fa08046570d3ed",
+    "restriction-pins.js": "445814ce8159516b25bb40f9e63cb4ab0cd476c9ce90ce4263312a6d0900047a",
+    "scenario-math.js": "0ce3e9fb1cae1d0b220747dbb0b96773e491138951ddfbbd26cedfe2aff965ce",
+    "sites.json": "314f2016c31828c9fc17520d56ff5e996014b87d3dd107210e257105d6d3ad4f",
+    "usage-inventory.json": "49a70b35d28b30c33e43e233bbbf78e4bd67810b339a71208d0d0e6bbe983ce2"
   },
-  "ui_updated_at_utc": "2026-11-03"
+  "frontend_source_sha256": {
+    "comparison-panels.js": "acd2b83245ba40715a5fc635bf3140dc2a2b85a67fce59b038e7f586dd053c84",
+    "cost-water.js": "c3fccbcf732aed7d57b5e610d2b3b6e9e59bd31feb141055071cc698e098504f",
+    "counties.json": "56d93bd02c434620f387e35f04f618ef17ea096e6e5e20d425f1eecba3480f8c",
+    "county-map.js": "d6b4780712542b54353d2ddac3f87c40110d09dcf93bfdf13164576314917ea2",
+    "county_extra.json": "f8141391986f6582df28d4c971fb7958c8039700f248194bd18a89e9238c340d",
+    "dashboard.css": "2b597dd0403369ff0fa8b3692f4f4275921dd732ad09e65d4a4d045717644200",
+    "dashboard.js": "342fa98fbc59c225328660ac835aca9117d3aeb47d515ec416689f16d05f7269",
+    "datacenters.json": "0319d2ad620fbce9e3f39f1b41e63684a358763d3f2101761b6858003d5d828a",
+    "draft_scales.json": "0867fd7d616c2edba8278a9901e0fcbc9bc058ca16d2737b0eb9a12124a2b818",
+    "facility-math.js": "7173799ad540d1eb94a66b974915caf2d399eb486c35b1f0a8331109bc23ef6a",
+    "flow.css": "d8754d2790bd9234ebdf2f0c477a4b9bc332b20a69b2aad6f2759a93704a7b04",
+    "flow.js": "f7f5255a257c71a198f27de6a1cd31da9aa257730c219d3e366d50b3baea533d",
+    "index.html": "d3e015ffbf61a5b90c555a34c884a60dbd9ee805ddba72eb3316631892bde470",
+    "legacy-map.css": "e270b2c9ee8764d623f79a6ee422e6aef1e9911707b579e0e02ff9fd23e2d1a9",
+    "map-dashboard.js": "6b4216856ead8213d606f81a5f5aabe08dd5a0caeab25b6238e440dbc8c190fd",
+    "map-layers.js": "4951ea042a3d08539a4e68c7273abd28021d8a3060f07c26f8b4358522c2760f",
+    "map-scoring.css": "3b14bc0e9a86e3b4185aeea06216ebe91317db8dfbba9f2d2e256aa97fa1673f",
+    "map.html": "e4295966df0146b4306dc9425a2767afff48f5f6fb68840f098b2b50d274f067",
+    "paths.json": "11d5fb48bff362fb3d809a67d683bcf66f79140b8db62598bbfd8035148b0fac",
+    "pilot-eligibility.js": "5afb07d803786bf5c2df7b3ee30f3d7069118ce23697b625562cc3a4a7d28be7",
+    "pilot-score-ui.js": "242aa40ca0dca7e35920b025cbcb39dbf055ba0ce76cdfaee8b3842bf1ff08ff",
+    "pilot-scoring.js": "0a4fb500efa6940f75bc2f6fd539b1ff7bda1f5b336c25cd84c35ee425b0790f",
+    "pilots.html": "31e1b069286b4e22dc1fb55470f936e8bdac7e1d9b58b761d30adc8232ad2187",
+    "research-context.js": "09ddef0a29a2cac94b5735a5a68a22c2f3318ca0350fb6497c71e02734a6d37c",
+    "research-workflow.js": "2c8101f390cb283c61f9f27af3553ce2f8526142c2287751664916f55769156d",
+    "research.html": "e4295966df0146b4306dc9425a2767afff48f5f6fb68840f098b2b50d274f067",
+    "restriction-layer.json": "2d0ffb12d9f14b9fa41fa97c5d8106d307cf01e71ca25c6083fa08046570d3ed",
+    "restriction-pins.js": "445814ce8159516b25bb40f9e63cb4ab0cd476c9ce90ce4263312a6d0900047a",
+    "scenario-math.js": "0ce3e9fb1cae1d0b220747dbb0b96773e491138951ddfbbd26cedfe2aff965ce",
+    "sites.json": "314f2016c31828c9fc17520d56ff5e996014b87d3dd107210e257105d6d3ad4f",
+    "usage-inventory.json": "49a70b35d28b30c33e43e233bbbf78e4bd67810b339a71208d0d0e6bbe983ce2"
+  },
+  "kind": "dashboard_release_candidate",
+  "pilot_evidence": {
+    "as_of": "2026-12-06",
+    "inputs": {
+      "contract": {
+        "path": "registers/pilot_three_county_contract.json",
+        "sha256_lf": "1ae012d072da07c9735696f0adfcc156612beb6866c8033dc03620805550f045"
+      },
+      "county_inputs": {
+        "path": "research/suitability/county_evidence_inputs.json",
+        "sha256_lf": "be74cd4b03109122bebd6b0b9131cb82f0d56137b23fed92916209ad767102ee"
+      },
+      "hazard_results": {
+        "path": "research/suitability/results/results.json",
+        "sha256_lf": "90bc1907bfacbfedb38ebd1b6b387be19d522b3904b28f5da3dd8100703b035a"
+      },
+      "hazard_scorecard": {
+        "path": "research/suitability/results/hazard_scorecard.csv",
+        "sha256_lf": "c7d159edfbc6b9ccb0899d750e209bc44e3da8393cd71b1b86b5c3516e02085d"
+      },
+      "impact_register": {
+        "path": "registers/impact/pilot_impact_sources.json",
+        "sha256_lf": "d58f7a0d5b33a031920627eda773437b70647113274c1291803f486139418653"
+      },
+      "middlesex_industrial_land": {
+        "path": "docs/research/MIDDLESEX_INDUSTRIAL_LAND_2026_12_01.json",
+        "sha256_lf": "b9666ad265d677d20648e5d5e0d123c302ce190e101a4a59ef8c05a84fb443b0"
+      },
+      "published_tariffs": {
+        "path": "registers/pilot_published_tariffs_2026_12_01.json",
+        "sha256_lf": "e3af1f2f5fcb50b4e253edeb16a88edbf8b0c6e3cc49fcd074a94a2c11eb07ca"
+      },
+      "utility": {
+        "path": "data/pilot/eia861-2025/county-utility-corroboration.csv",
+        "sha256_lf": "7df89e8bd32fbd04d67c16e6d5277b0c752739b2c4915f9230f7cef9ba1010ca"
+      },
+      "utility_average_prices": {
+        "path": "docs/research/PILOT_UTILITY_AVERAGE_PRICES_EIA861_2025.csv",
+        "sha256_lf": "a0f50b3cf13e726342be8d49644f319ea8e58fa202bed2b6de8c88a764ad4346"
+      },
+      "water_status": {
+        "path": "docs/research/WN18_WATER_CONSTRAINT_STATUS_2026_11_15.csv",
+        "sha256_lf": "7182a2033bbd02057f3ac35be5e81b455ebe48599c5949f97142285fc81b6611"
+      }
+    },
+    "sha256": "8b28255503717a5d2a836a62814a1692767446b3bfb165f989361c0aa5d9d249"
+  },
+  "schema_version": 2
 }

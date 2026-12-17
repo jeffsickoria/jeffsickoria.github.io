@@ -19,8 +19,10 @@ function sensitivity(candidates,mode){return Object.entries(presets).map(([name,
 function scenarioDemand(s){
  const {load_mw,utilization,pue,basis,profile}=s||{};
  if(!Number.isFinite(load_mw)||load_mw<100||load_mw>1000||!Number.isFinite(utilization)||utilization<.5||utilization>1||!Number.isFinite(pue)||pue<1||pue>2||!['IT','facility'].includes(basis)||!['constant','day-night'].includes(profile))throw Error('Invalid facility scenario');
- const peak_mw=load_mw*utilization*(basis==='IT'?pue:1);
- return {peak_mw,annual_gwh:peak_mw*8760*(profile==='day-night'?.8:1)/1000};
+ const F=root.WattsFacility||(typeof require!=='undefined'?require('./facility-math.js'):null);if(!F)throw Error('Facility definitions not loaded');
+ const d=F.facility(s);
+ // peak_mw keeps its earlier meaning (operating level) for response coefficients.
+ return {peak_mw:d.operating_peak_mw,operating_peak_mw:d.operating_peak_mw,design_facility_mw:d.design_facility_mw,annual_gwh:d.annual_facility_mwh/1000};
 }
 function adjustScore(base,response,reference,scenario){
  if(number(base)===null||base<0||base>100)return {score:null,reason:'Factor assessment missing'};

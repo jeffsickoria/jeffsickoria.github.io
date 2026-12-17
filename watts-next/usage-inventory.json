@@ -130,5 +130,16 @@
     "period": "Not applicable",
     "review": "Not used for scoring or final site recommendations.",
     "code": null
+  },
+  {
+    "name": "Data-centre restriction locations (pins)",
+    "use_status": "Used in dashboard",
+    "purpose": "Map pins for recorded moratoria, bans and pauses, with whole/part coverage and size limits, plus a provisional allowable share of county land. Leads only, review pending (#69); not a score or exclusion.",
+    "acquisition": "Status and sources from research/suitability/county_evidence_inputs.json and registers/expansion/national_leads.json; locations and land areas from U.S. Census Bureau 2024 Gazetteer files.",
+    "storage": "Repository: registers/restriction_locations.json. Published browser copy: restriction-layer.json.",
+    "processing": "Joined by jurisdiction; pins with a size limit hide unless the facility is above it; allowable share subtracts adopted municipal restrictions that apply at the facility size.",
+    "period": "Recorded through December 3, 2026",
+    "review": "Review pending (#69); coverage and size limits transcribed from recorded summaries.",
+    "code": "scripts/build_restriction_layer.py"
   }
 ]
